@@ -402,3 +402,321 @@
     gap: 12px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   6. Member Management (.member-section)
+   -------------------------------------------------------------------------- */
+.member-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.member-input-row .form-field {
+  flex: 1;
+  min-width: 220px;
+  margin-top: 0;
+}
+
+.member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f0fdf4;
+  border: 1px solid #a7f3d0;
+  border-radius: 9999px;
+  padding: 4px 10px 4px 6px;
+  font-size: 13px;
+  color: #065f46;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.member-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.member-delete {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: #047857;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.member-delete:hover {
+  background-color: #fecaca;
+  color: #dc2626;
+}
+
+.member-delete:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 1px;
+}
+
+.empty-state {
+  margin-top: 14px;
+  padding: 16px;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+/* --------------------------------------------------------------------------
+   7. Menu Management (.menu-section)
+   -------------------------------------------------------------------------- */
+.menu-form-grid {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr auto;
+  gap: 12px;
+  align-items: flex-end;
+  margin-top: 12px;
+}
+
+.menu-form-grid .form-field {
+  margin-top: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .menu-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.menu-table-wrapper {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.menu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.menu-table th {
+  background: #f9fafb;
+  color: #374151;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.menu-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f3f4f6;
+  color: #1f2937;
+  vertical-align: middle;
+}
+
+.menu-table tr:last-child td {
+  border-bottom: none;
+}
+
+.menu-table tr:hover td {
+  background-color: #f9fafb;
+}
+
+.menu-price {
+  font-family: monospace;
+  font-weight: 600;
+  color: #059669;
+}
+
+.btn-delete-item {
+  background: none;
+  border: 1px solid #e5e7eb;
+  color: #dc2626;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-delete-item:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.menu-summary-bar {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 14px;
+  background: #f0fdf4;
+  border: 1px solid #d1fae5;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #065f46;
+}
+
+/* --------------------------------------------------------------------------
+   8. Calculation Result Card (.calc-result)
+   -------------------------------------------------------------------------- */
+.calc-result-card {
+  margin-top: 28px;
+  border: 2px solid #059669;
+  background: #ffffff;
+}
+
+.calc-banner {
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-radius: 8px;
+  color: #064e3b;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  .calc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calc-stat-card {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.calc-stat-card.highlight {
+  background: #f0fdf4;
+  border-color: #a7f3d0;
+}
+
+.calc-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.calc-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #121826;
+  line-height: 1.2;
+}
+
+.calc-stat-card.highlight .calc-stat-value {
+  color: #059669;
+}
+
+.calc-detail-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #121826;
+  margin: 0 0 12px;
+}
+
+/* --------------------------------------------------------------------------
+   9. Error Notice Alert (.error-notice)
+   -------------------------------------------------------------------------- */
+.error-notice {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #991b1b;
+}
+
+.error-notice-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.error-notice-icon {
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+.error-notice p {
+  margin: 0;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.error-notice-close {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: #b91c1c;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+  flex-shrink: 0;
+}
+
+.error-notice-close:hover {
+  opacity: 1;
+  background: none;
+}
+
