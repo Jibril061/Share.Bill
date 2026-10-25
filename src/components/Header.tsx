@@ -4,7 +4,7 @@ function Header() {
   return (
     <header className="site-header">
       <div className="header-container">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" aria-label="Share.Bill Beranda">
           Share.Bill
         </Link>
 
@@ -16,7 +16,7 @@ function Header() {
               isActive ? 'nav-link active' : 'nav-link'
             }
           >
-            Home
+            Beranda
           </NavLink>
 
           <NavLink
