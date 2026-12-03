@@ -64,6 +64,8 @@ function CreateBill() {
   const itemPriceInputRef = useRef<HTMLInputElement | null>(null)
   const resultSectionRef = useRef<HTMLDivElement | null>(null)
   const formTopRef = useRef<HTMLDivElement | null>(null)
+  const resetModalRef = useRef<HTMLDivElement | null>(null)
+  const lastResetTriggerRef = useRef<HTMLElement | null>(null)
 
   const [initialDraft] = useState<Partial<DraftData>>(() => loadInitialDraft())
 
@@ -307,8 +309,8 @@ function CreateBill() {
       setMemberError(null)
       setMemberSuccessHint(
         addedNow.length === 1
-          ? `✓ ${addedNow[0]} ditambahkan. Ketik nama lain lalu tekan Enter, atau lanjut ke Langkah 3.`
-          : `✓ ${addedNow.length} anggota (${addedNow.join(', ')}) berhasil ditambahkan.`,
+          ? `${addedNow[0]} ditambahkan. Ketik nama lain lalu tekan Enter, atau lanjut ke Langkah 3.`
+          : `${addedNow.length} anggota (${addedNow.join(', ')}) berhasil ditambahkan.`,
       )
     }
 
@@ -407,11 +409,6 @@ function CreateBill() {
     if (itemError) setItemError(null)
   }
 
-  const handleSelectOnlyOneForNew = (memberName: string) => {
-    setSelectedNewAssignees([memberName])
-    if (itemError) setItemError(null)
-  }
-
   const handleSelectAllForNew = () => {
     setSelectedNewAssignees([...members])
     if (itemError) setItemError(null)
@@ -471,7 +468,7 @@ function CreateBill() {
       )
       setEditingItemId(null)
       setItemSuccessHint(
-        `✓ Perubahan pada menu "${trimmedName}" (${formatRupiah(roundedPrice)}) berhasil disimpan.`,
+        `Perubahan pada menu "${trimmedName}" (${formatRupiah(roundedPrice)}) berhasil disimpan.`,
       )
     } else {
       const newItem: MenuItem = {
@@ -482,7 +479,7 @@ function CreateBill() {
       }
       setMenuItems((prev) => [...prev, newItem])
       setItemSuccessHint(
-        `✓ "${trimmedName}" (${formatRupiah(roundedPrice)}) ditambahkan — silakan ketik menu berikutnya.`,
+        `"${trimmedName}" (${formatRupiah(roundedPrice)}) ditambahkan. Silakan ketik menu berikutnya.`,
       )
     }
 
@@ -564,18 +561,7 @@ function CreateBill() {
     )
   }
 
-  const handleAssignSingleRow = (itemId: string, memberName: string) => {
-    setRowAssigneeHint(null)
-    setMenuItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, assignedMembers: [memberName] } : item,
-      ),
-    )
-  }
-
-  // --------------------------------------------------------------------------
-  // 3. Navigasi ke Ringkasan Pembayaran & Contoh Skenario
-  // --------------------------------------------------------------------------
+  // Navigasi ke Ringkasan Pembayaran & Contoh Skenario
   const handleCalculate = () => {
     setBillNameTouched(true)
     setCalcNotice(null)
@@ -650,7 +636,7 @@ function CreateBill() {
 
     setBillName('Makan Malam Kelompok QWERTY')
     setBillDate(new Date().toISOString().slice(0, 10))
-    setBillNote('Resto Nusantara • Transfer ke Andi (BCA 741029381)')
+    setBillNote('Resto Nusantara, transfer ke Andi (BCA 123456xxxx)')
     setShowOptionalSessionDetails(true)
     setBillNameTouched(false)
     setMembers(sampleMembers)
@@ -722,6 +708,10 @@ function CreateBill() {
           menuItems.length > 0,
       )
       if (hasData) {
+        lastResetTriggerRef.current =
+          document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null
         setShowResetModal(true)
         return
       }
@@ -733,6 +723,9 @@ function CreateBill() {
 
   const handleCancelReset = () => {
     setShowResetModal(false)
+    requestAnimationFrame(() => {
+      lastResetTriggerRef.current?.focus()
+    })
   }
 
   const handleCopySummary = async () => {
@@ -754,12 +747,39 @@ function CreateBill() {
     }
   }
 
-  // Keyboard accessibility: Escape key menutup dialog konfirmasi reset
+  // Trap keyboard focus inside reset dialog and close on Escape
   useEffect(() => {
     if (!showResetModal) return
+    const dialog = resetModalRef.current
+    const focusables = dialog
+      ? Array.from(
+          dialog.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+      : []
+
+    focusables[0]?.focus()
+
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault()
         setShowResetModal(false)
+        requestAnimationFrame(() => {
+          lastResetTriggerRef.current?.focus()
+        })
+        return
+      }
+      if (e.key === 'Tab' && focusables.length > 0) {
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener('keydown', handleGlobalKeyDown)
@@ -801,8 +821,7 @@ function CreateBill() {
     vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
 
   return (
-    <main className="create-bill-page" ref={formTopRef}>
-      {/* Page Top Bar */}
+    <main id="main-content" className="create-bill-page" ref={formTopRef}>
       <div className="page-top-bar">
         <Link to={backHref} className="back-link">
           <svg
@@ -841,81 +860,75 @@ function CreateBill() {
             <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
             <polyline points="14 2 14 8 20 8" />
           </svg>
-          <span>Isi Contoh Skenario Uji</span>
+          <span>Isi Contoh Skenario</span>
         </button>
       </div>
 
-      {/* Page Header & Progress Strip */}
       <div className="page-header-block">
         <div className="page-header-top-row">
           <div>
             <h1 className="page-main-title">Buat Tagihan</h1>
             <p className="page-main-subtitle">
-              Isi nama sesi, tambahkan teman, masukkan menu &amp; centang siapa
-              yang memesan. Hasil pembayaran masing-masing langsung dihitung
-              otomatis dengan selisih Rp0.
+              Isi nama sesi, tambahkan teman, lalu masukkan menu beserta
+              pemesannya. Pembagian per orang dihitung otomatis hingga selisih
+              Rp0.
             </p>
           </div>
-          <span className="page-header-logo-dark" aria-hidden="true">
-            <img
-              src="/logo/Share.Bill Connected Pill Logo.png"
-              alt="Share.Bill"
-              className="official-logo-white-img logo-white-header"
-            />
-          </span>
         </div>
 
-        <div
+        <nav
           className="workflow-progress-strip"
           aria-label="Tahapan pengisian tagihan"
         >
-          <div
+          <a
+            href="#step-1"
             className={`workflow-step-pill ${isBillNameValid ? 'is-done' : 'is-active'}`}
           >
-            <span className="workflow-step-num">
+            <span className="workflow-step-num" aria-hidden="true">
               {isBillNameValid ? '✓' : '1'}
             </span>
-            <span>1. Nama Sesi</span>
-          </div>
-          <div
+            <span>Nama Sesi</span>
+          </a>
+          <a
+            href="#step-2"
             className={`workflow-step-pill ${isMembersValid ? 'is-done' : isBillNameValid ? 'is-active' : ''}`}
           >
-            <span className="workflow-step-num">
+            <span className="workflow-step-num" aria-hidden="true">
               {isMembersValid ? '✓' : '2'}
             </span>
-            <span>2. Anggota ({members.length})</span>
-          </div>
-          <div
+            <span>Anggota ({members.length})</span>
+          </a>
+          <a
+            href="#step-3"
             className={`workflow-step-pill ${isMenuItemsValid ? 'is-done' : isMembersValid ? 'is-active' : ''}`}
           >
-            <span className="workflow-step-num">
+            <span className="workflow-step-num" aria-hidden="true">
               {isMenuItemsValid ? '✓' : '3'}
             </span>
-            <span>3. Menu ({menuItems.length})</span>
-          </div>
-          <div
+            <span>Menu ({menuItems.length})</span>
+          </a>
+          <a
+            href="#step-4"
             className={`workflow-step-pill ${liveCalculationResult ? 'is-done' : ''}`}
           >
-            <span className="workflow-step-num">
+            <span className="workflow-step-num" aria-hidden="true">
               {liveCalculationResult ? '✓' : '4'}
             </span>
-            <span>4. Pajak &amp; Hasil</span>
-          </div>
-        </div>
+            <span>Pajak &amp; Hasil</span>
+          </a>
+        </nav>
       </div>
 
-      {/* ====================================================================
-          1. NAMA SESI TAGIHAN (Sederhana + Progressive Disclosure)
-         ==================================================================== */}
       <Card
-        stepBadge="LANGKAH 1 DARI 4"
-        title="1. Nama Sesi Tagihan"
-        subtitle="Beri nama acara makan bersama Anda (cukup 1 kolom, tekan Enter untuk lanjut ke Anggota)."
+        id="step-1"
+        stepBadge="Langkah 1 dari 4"
+        title="Nama Sesi Tagihan"
+        subtitle="Beri nama acara makan bersama. Tekan Enter untuk langsung pindah ke kolom Anggota."
         headerAction={
           <span
             className={`badge-status ${isBillNameValid ? 'badge-ready' : 'badge-neutral'}`}
           >
-            {isBillNameValid ? '✓ Terisi' : 'Wajib Diisi'}
+            {isBillNameValid ? 'Terisi' : 'Wajib Diisi'}
           </span>
         }
       >
@@ -994,7 +1007,7 @@ function CreateBill() {
               <FormField
                 id="bill-note"
                 label="Info Rekening / Catatan Pembayaran (Opsional)"
-                placeholder="Contoh: Transfer ke Andi — BCA 741029381 / GoPay 0812xxx"
+                placeholder="Contoh: Transfer ke Andi (BCA 123456xxxx / GoPay 0812xxxx)"
                 value={billNote}
                 onChange={(e) => setBillNote(e.target.value)}
                 helperText="Otomatis disertakan pada pesan rincian yang disalin ke WhatsApp."
@@ -1011,23 +1024,13 @@ function CreateBill() {
             </div>
           )}
         </div>
-
-        {isBillNameValid && (
-          <div className="step-next-hint" role="status">
-            <span>✓ Nama sesi siap.</span>{' '}
-            <strong>Langkah berikutnya:</strong> Tambahkan nama teman di Langkah
-            2.
-          </div>
-        )}
       </Card>
 
-      {/* ====================================================================
-          2. ANGGOTA TAGIHAN (Input Cepat & Validasi Jelas)
-         ==================================================================== */}
       <Card
-        stepBadge="LANGKAH 2 DARI 4"
-        title="2. Anggota yang Ikut Patungan"
-        subtitle="Ketik nama teman lalu tekan Enter. Anda juga bisa mengetik beberapa nama sekaligus dipisahkan koma (misal: Andi, Budi, Citra)."
+        id="step-2"
+        stepBadge="Langkah 2 dari 4"
+        title="Anggota yang Ikut Patungan"
+        subtitle="Ketik nama teman lalu tekan Enter. Anda bisa mengetik beberapa nama sekaligus dipisahkan koma (misal: Andi, Budi, Citra)."
         headerAction={
           <span
             className={`badge-status ${members.length > 0 ? 'badge-ready' : 'badge-neutral'}`}
@@ -1144,7 +1147,19 @@ function CreateBill() {
                       aria-label={`Ubah nama anggota ${member}`}
                       title={`Ubah nama ${member}`}
                     >
-                      ✎
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                      </svg>
                     </button>
                     <button
                       type="button"
@@ -1153,28 +1168,33 @@ function CreateBill() {
                       aria-label={`Hapus anggota ${member}`}
                       title={`Hapus ${member}`}
                     >
-                      &times;
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
                     </button>
                   </span>
                 )
               })}
             </div>
-
-            <div className="step-next-hint" role="status">
-              <span>✓ {members.length} anggota terdaftar.</span>{' '}
-              <strong>Langkah berikutnya:</strong> Masukkan menu pesanan dan
-              pilih pemesannya di Langkah 3.
-            </div>
           </>
         )}
       </Card>
 
-      {/* ====================================================================
-          3. DAFTAR MENU PESANAN & PILIH PEMESAN (Checkbox Mudah Diklik)
-         ==================================================================== */}
       <Card
-        stepBadge="LANGKAH 3 DARI 4"
-        title="3. Tambah Menu & Pilih Pemesan"
+        id="step-3"
+        stepBadge="Langkah 3 dari 4"
+        title="Tambah Menu & Pilih Pemesan"
         subtitle="Masukkan nama menu dan harga, centang siapa yang memesan, lalu tekan Enter untuk menambahkan."
         headerAction={
           <span
@@ -1268,21 +1288,17 @@ function CreateBill() {
             </div>
           </div>
 
-          {/* Pemilih Pemesan Menu (Checkbox Jelas & Mudah Diklik) */}
           {members.length === 0 ? (
             <div className="assignee-empty-notice">
-              <span>💡</span>
-              <span>
-                Tambahkan anggota di <strong>Langkah 2</strong> terlebih dahulu
-                agar Anda bisa memilih siapa yang memesan menu ini.
-              </span>
+              Tambahkan anggota di <strong>Langkah 2</strong> terlebih dahulu
+              agar Anda bisa memilih pemesan menu ini.
             </div>
           ) : (
             <div className="assignee-picker-bar">
               <div className="assignee-picker-header">
                 <div className="assignee-picker-title-group">
                   <span className="assignee-picker-label">
-                    Siapa yang memesan menu ini? (Klik untuk centang)
+                    Pemesan menu ini:
                   </span>
                   <span
                     className={`assignee-mode-badge ${
@@ -1296,10 +1312,10 @@ function CreateBill() {
                     {activeNewAssignees.length === 0
                       ? 'Belum ada pemesan dipilih'
                       : activeNewAssignees.length === 1
-                        ? `👤 Menu Individu: Hanya ${activeNewAssignees[0]}`
+                        ? `Menu Individu: ${activeNewAssignees[0]}`
                         : activeNewAssignees.length === members.length
-                          ? `👥 Menu Bersama: Semua Anggota (${members.length} orang)`
-                          : `👥 Menu Bersama: Patungan ${activeNewAssignees.length} orang (${activeNewAssignees.join(', ')})`}
+                          ? `Menu Bersama: Semua (${members.length} orang)`
+                          : `Menu Bersama: ${activeNewAssignees.length} orang (${activeNewAssignees.join(', ')})`}
                   </span>
                 </div>
 
@@ -1309,16 +1325,15 @@ function CreateBill() {
                     className={`btn-quick-select ${isAllSelectedForNew ? 'is-active' : ''}`}
                     onClick={handleSelectAllForNew}
                   >
-                    ✓ Pilih Semua ({members.length})
+                    Pilih Semua ({members.length})
                   </button>
                   {activeNewAssignees.length > 0 && (
                     <button
                       type="button"
                       className="btn-quick-clear"
                       onClick={handleClearAllForNew}
-                      title="Kosongkan centang untuk memilih 1 orang saja dengan cepat"
                     >
-                      Kosongkan Pilihan
+                      Kosongkan
                     </button>
                   )}
                 </div>
@@ -1332,36 +1347,19 @@ function CreateBill() {
                 {members.map((member) => {
                   const isChecked = activeNewAssignees.includes(member)
                   return (
-                    <div key={member} className="assignee-checkbox-item">
-                      <button
-                        type="button"
-                        role="checkbox"
-                        aria-checked={isChecked}
-                        className={`checkbox-chip ${isChecked ? 'is-checked' : ''}`}
-                        onClick={() => toggleNewItemAssignee(member)}
-                      >
-                        <span
-                          className="checkbox-box"
-                          aria-hidden="true"
-                        >
-                          {isChecked ? '✓' : ''}
-                        </span>
-                        <span className="checkbox-member-name">{member}</span>
-                      </button>
-                      {members.length > 1 &&
-                        !(
-                          isChecked && activeNewAssignees.length === 1
-                        ) && (
-                          <button
-                            type="button"
-                            className="btn-only-member"
-                            onClick={() => handleSelectOnlyOneForNew(member)}
-                            title={`Pilih hanya ${member} (Menu Individu)`}
-                          >
-                            Hanya {member}
-                          </button>
-                        )}
-                    </div>
+                    <button
+                      key={member}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isChecked}
+                      className={`checkbox-chip ${isChecked ? 'is-checked' : ''}`}
+                      onClick={() => toggleNewItemAssignee(member)}
+                    >
+                      <span className="checkbox-box" aria-hidden="true">
+                        {isChecked ? '✓' : ''}
+                      </span>
+                      <span>{member}</span>
+                    </button>
                   )
                 })}
               </div>
@@ -1434,8 +1432,8 @@ function CreateBill() {
                               {effectiveAssigned.length === 0
                                 ? 'Belum ada pemesan'
                                 : isShared
-                                  ? `👥 Menu Bersama • ${effectiveAssigned.length} orang (~${formatRupiah(perPersonShare)}/org)`
-                                  : `👤 Menu Individu • ${effectiveAssigned[0]}`}
+                                  ? `Menu Bersama (${effectiveAssigned.length} org, ~${formatRupiah(perPersonShare)}/org)`
+                                  : `Individu: ${effectiveAssigned[0]}`}
                             </span>
                           </div>
                         </div>
@@ -1497,48 +1495,24 @@ function CreateBill() {
                           {members.map((member) => {
                             const active = effectiveAssigned.includes(member)
                             return (
-                              <div
+                              <button
                                 key={member}
-                                className="row-checkbox-pill-wrap"
+                                type="button"
+                                role="checkbox"
+                                aria-checked={active}
+                                className={`row-member-checkbox ${active ? 'is-on' : 'is-off'}`}
+                                onClick={() =>
+                                  handleToggleRowAssignee(item.id, member)
+                                }
                               >
-                                <button
-                                  type="button"
-                                  role="checkbox"
-                                  aria-checked={active}
-                                  className={`row-member-checkbox ${active ? 'is-on' : 'is-off'}`}
-                                  onClick={() =>
-                                    handleToggleRowAssignee(item.id, member)
-                                  }
-                                  title={
-                                    active
-                                      ? `${member} ikut memesan ${item.name} (klik untuk batal centang)`
-                                      : `Klik untuk mencentang ${member} pada ${item.name}`
-                                  }
+                                <span
+                                  className="row-checkbox-square"
+                                  aria-hidden="true"
                                 >
-                                  <span
-                                    className="row-checkbox-square"
-                                    aria-hidden="true"
-                                  >
-                                    {active ? '✓' : ''}
-                                  </span>
-                                  <span>{member}</span>
-                                </button>
-                                {members.length > 1 &&
-                                  !(
-                                    active && effectiveAssigned.length === 1
-                                  ) && (
-                                    <button
-                                      type="button"
-                                      className="btn-row-only"
-                                      onClick={() =>
-                                        handleAssignSingleRow(item.id, member)
-                                      }
-                                      title={`Jadikan pesanan individu hanya untuk ${member}`}
-                                    >
-                                      Hanya dia
-                                    </button>
-                                  )}
-                              </div>
+                                  {active ? '✓' : ''}
+                                </span>
+                                <span>{member}</span>
+                              </button>
                             )
                           })}
                         </div>
@@ -1546,7 +1520,7 @@ function CreateBill() {
 
                       {rowAssigneeHint?.itemId === item.id && (
                         <p className="row-assignee-hint" role="status">
-                          ℹ️ {rowAssigneeHint.message}
+                          {rowAssigneeHint.message}
                         </p>
                       )}
                     </div>
@@ -1568,16 +1542,14 @@ function CreateBill() {
         )}
       </Card>
 
-      {/* ====================================================================
-          4. PAJAK, BIAYA LAYANAN & DISKON (Mudah Ditemukan & Tanpa Asumsi)
-         ==================================================================== */}
       <Card
-        stepBadge="LANGKAH 4 DARI 4 (OPSIONAL)"
-        title="4. Pajak, Service Charge & Diskon"
-        subtitle="Nilai awal adalah Rp0 (tanpa biaya tambahan). Jika struk memiliki pajak atau diskon, pilih tombol cepat di bawah agar dibagi proporsional."
+        id="step-4"
+        stepBadge="Langkah 4 dari 4 (Opsional)"
+        title="Pajak, Service Charge & Diskon"
+        subtitle="Nilai awal Rp0. Jika struk memiliki pajak atau diskon, pilih preset di bawah agar dibagi proporsional."
         headerAction={
           <span className="badge-status badge-neutral">
-            {hasActiveCharges ? 'Aktif • Proporsional' : 'Default: Rp0'}
+            {hasActiveCharges ? 'Aktif (Proporsional)' : 'Default: Rp0'}
           </span>
         }
       >
@@ -1623,8 +1595,8 @@ function CreateBill() {
               aria-expanded={showCustomCharges}
             >
               {showCustomCharges
-                ? '− Ringkas Kolom Detail'
-                : '⚙️ Atur Angka Pajak / Diskon Manual'}
+                ? 'Sembunyikan Kolom Manual'
+                : 'Atur Angka Manual'}
             </button>
           </div>
         </div>
@@ -1772,7 +1744,7 @@ function CreateBill() {
               <strong>
                 <AnimatedRupiah
                   value={livePreviewCalc.totalAmount}
-                  durationMs={260}
+                  durationMs={220}
                 />
               </strong>
             </div>
@@ -1818,7 +1790,7 @@ function CreateBill() {
                 </span>
                 <span className="readiness-title">
                   {isReadyToCalculate
-                    ? 'Seluruh data lengkap — Ringkasan pembayaran di bawah selalu diperbarui otomatis!'
+                    ? 'Seluruh data lengkap. Ringkasan pembayaran di bawah diperbarui otomatis.'
                     : 'Lengkapi langkah berikut untuk menyelesaikan tagihan:'}
                 </span>
               </div>
@@ -1871,7 +1843,7 @@ function CreateBill() {
               disabled={!isReadyToCalculate}
               aria-describedby="calc-readiness-checklist"
             >
-              Lihat &amp; Salin Ringkasan Pembayaran ↓
+              Lihat Ringkasan Pembayaran
             </Button>
             <button
               type="button"
@@ -1926,29 +1898,17 @@ function CreateBill() {
         </p>
       )}
 
-      {/* ====================================================================
-          5. RINGKASAN PEMBAYARAN OTOMATIS & REAL-TIME PER ANGGOTA
-         ==================================================================== */}
       <div ref={resultSectionRef}>
         {liveCalculationResult ? (
           <Card
             className="calc-result-card"
-            stepBadge="RINGKASAN PEMBAYARAN OTOMATIS (LIVE)"
+            stepBadge="Ringkasan Pembayaran (Otomatis)"
             title="Hasil Pembagian Tagihan"
-            subtitle={`Sesi: ${liveCalculationResult.billName}${liveCalculationResult.billDate ? ` • Tanggal: ${liveCalculationResult.billDate}` : ''}`}
+            subtitle={`Sesi: ${liveCalculationResult.billName}${liveCalculationResult.billDate ? ` (${liveCalculationResult.billDate})` : ''}`}
             headerAction={
-              <div className="calc-result-header-badges">
-                <span className="logo-viewport logo-viewport-xs">
-                  <img
-                    src="/logo/sharebill-logo.png"
-                    alt="Share.Bill"
-                    className="official-logo-img"
-                  />
-                </span>
-                <span className="badge-verified-zero">
-                  ✓ Otomatis • Selisih Rp0
-                </span>
-              </div>
+              <span className="badge-verified-zero">
+                Selisih {formatRupiah(liveCalculationResult.discrepancy)}
+              </span>
             }
           >
             {liveCalculationResult.billNote && (
@@ -1958,26 +1918,13 @@ function CreateBill() {
               </div>
             )}
 
-            <div className="calc-banner" role="status">
-              <span className="calc-banner-check" aria-hidden="true">
-                ✓
-              </span>
-              <span>
-                Ringkasan ini diperbarui secara otomatis setiap kali Anda
-                mengubah pesanan, pemesan, atau pajak/diskon. Total seluruh
-                tagihan individu dijamin sama persis dengan Total Akhir Struk
-                (Selisih {formatRupiah(liveCalculationResult.discrepancy)}).
-              </span>
-            </div>
-
-            {/* 3 Stat Cards Utama */}
             <div className="calc-grid">
               <div className="calc-stat-card navy-highlight">
                 <div className="calc-stat-label">Total Tagihan Akhir</div>
                 <div className="calc-stat-value tabular-nums">
                   <AnimatedRupiah
                     value={liveCalculationResult.totalAmount}
-                    durationMs={280}
+                    durationMs={240}
                   />
                 </div>
                 <div className="calc-stat-sub tabular-nums">
@@ -2011,7 +1958,7 @@ function CreateBill() {
                 <div className="calc-stat-value tabular-nums">
                   <AnimatedRupiah
                     value={liveCalculationResult.splitPerPerson}
-                    durationMs={280}
+                    durationMs={240}
                   />
                 </div>
                 <div className="calc-stat-sub">
@@ -2052,7 +1999,7 @@ function CreateBill() {
                       <strong className="person-total-amount">
                         <AnimatedRupiah
                           value={m.finalTotal}
-                          durationMs={260}
+                          durationMs={220}
                         />
                       </strong>
                     </div>
@@ -2127,90 +2074,49 @@ function CreateBill() {
               ))}
             </div>
 
-            {/* Tabel Rekap Cepat (Desktop & Tablet) */}
-            <div className="menu-table-wrapper summary-rekap-table">
-              <table
-                className="menu-table"
-                aria-label="Tabel rincian pembagian per anggota"
-              >
-                <thead>
-                  <tr>
-                    <th style={{ width: '42px', textAlign: 'center' }}>No</th>
-                    <th>Nama Anggota</th>
-                    <th style={{ textAlign: 'right' }}>Subtotal Menu</th>
-                    <th style={{ textAlign: 'right' }}>Pajak &amp; Layanan</th>
-                    <th style={{ textAlign: 'right' }}>Diskon</th>
-                    <th style={{ textAlign: 'right' }}>Total Bayar</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {liveCalculationResult.memberBreakdowns.map((m, idx) => (
-                    <tr key={m.memberName}>
-                      <td
-                        style={{ textAlign: 'center' }}
-                        className="tabular-nums"
-                      >
-                        {idx + 1}
-                      </td>
-                      <td>
-                        <strong>{m.memberName}</strong>
-                      </td>
-                      <td
-                        style={{ textAlign: 'right' }}
-                        className="tabular-nums"
-                      >
-                        {formatRupiah(m.subtotal)}
-                      </td>
-                      <td
-                        style={{ textAlign: 'right' }}
-                        className="tabular-nums"
-                      >
-                        +{formatRupiah(m.taxShare + m.serviceShare)}
-                      </td>
-                      <td
-                        style={{ textAlign: 'right' }}
-                        className="tabular-nums"
-                      >
-                        -{formatRupiah(m.discountShare)}
-                      </td>
-                      <td
-                        className="menu-price tabular-nums"
-                        style={{ textAlign: 'right' }}
-                      >
-                        {formatRupiah(m.finalTotal)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Action Bar Ringkasan: Salin ke WhatsApp, Edit, Buat Tagihan Baru */}
+            {/* Action bar ringkasan */}
             <div className="result-actions-bar">
               <Button
                 variant="primary"
                 size="lg"
                 type="button"
                 id="btn-copy-summary"
+                className={copySuccess ? 'btn-copied' : ''}
                 onClick={handleCopySummary}
               >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                </svg>
+                {copySuccess ? (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                  </svg>
+                )}
                 <span>
                   {copySuccess
-                    ? '✓ Berhasil Disalin ke Clipboard!'
+                    ? 'Berhasil Disalin ke Clipboard'
                     : 'Salin Rincian (WhatsApp / Pesan)'}
                 </span>
               </Button>
@@ -2253,9 +2159,6 @@ function CreateBill() {
         )}
       </div>
 
-      {/* ====================================================================
-          H1: MODAL KONFIRMASI RESET UNTUK VARIAN B
-         ==================================================================== */}
       {isVariantB && showResetModal && (
         <div
           className="modal-backdrop"
@@ -2263,18 +2166,13 @@ function CreateBill() {
           onClick={handleCancelReset}
         >
           <div
+            ref={resetModalRef}
             className="modal-container"
             role="dialog"
             aria-modal="true"
             aria-labelledby="reset-dialog-title"
             aria-describedby="reset-dialog-desc"
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                handleCancelReset()
-              }
-            }}
           >
             <div className="modal-header">
               <div className="modal-icon-wrap" aria-hidden="true">

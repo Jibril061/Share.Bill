@@ -21,10 +21,11 @@ function Header() {
             <img
               src="/logo/sharebill-logo.png"
               alt="Share.Bill"
+              width={198}
+              height={99}
               className="official-logo-img"
             />
           </span>
-          <span className="brand-badge">Tanpa Akun</span>
         </Link>
 
         <nav aria-label="Navigasi utama" className="site-nav">

@@ -13,7 +13,7 @@ function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="footer-container scroll-reveal">
+      <div className="footer-container">
         <div className="footer-brand-col">
           <div className="footer-brand-row">
             <Link
@@ -24,21 +24,22 @@ function Footer() {
               <img
                 src="/logo/Share.Bill Connected Pill Logo.png"
                 alt="Share.Bill"
+                width={118}
+                height={47}
                 className="official-logo-white-img logo-white-footer"
               />
             </Link>
-            <span className="footer-pill">100% Di Peramban • Tanpa Login</span>
           </div>
           <p className="footer-desc">
-            Kalkulator pembagian tagihan makan bersama dan kegiatan kelompok
-            berdasarkan konsumsi riil individu secara transparan, cepat, dan
-            akurat hingga selisih Rp0.
+            Kalkulator pembagian tagihan makan bersama berdasarkan konsumsi riil
+            individu, diproses langsung di peramban tanpa akun hingga selisih
+            Rp0.
           </p>
         </div>
 
         <div className="footer-links-col">
           <div className="footer-nav-group">
-            <span className="footer-nav-title">Navigasi Cepat</span>
+            <span className="footer-nav-title">Navigasi</span>
             <Link to={homeHref} className="footer-link">
               Beranda
             </Link>
@@ -48,21 +49,18 @@ function Footer() {
           </div>
 
           <div className="footer-nav-group">
-            <span className="footer-nav-title">Identitas Proyek</span>
-            <span className="footer-meta">Kelompok QWERTY • AP1</span>
-            <span className="footer-meta">React + TypeScript + Vite</span>
+            <span className="footer-nav-title">Proyek</span>
+            <span className="footer-meta">Kelompok QWERTY (AP1)</span>
+            <span className="footer-meta">React, TypeScript, Vite</span>
           </div>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <div className="footer-bottom-inner scroll-reveal">
+        <div className="footer-bottom-inner">
           <span>
-            &copy; {new Date().getFullYear()} Share.Bill — Kelompok QWERTY.
+            &copy; {new Date().getFullYear()} Share.Bill, Kelompok QWERTY.
             Seluruh perhitungan diproses lokal di perangkat Anda.
-          </span>
-          <span className="footer-status-dot">
-            <span className="dot-online" aria-hidden="true" /> Siap Digunakan
           </span>
         </div>
       </div>

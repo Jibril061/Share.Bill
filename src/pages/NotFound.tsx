@@ -3,7 +3,7 @@ import Card from '../components/Card'
 
 function NotFound() {
   return (
-    <main className="not-found-page">
+    <main id="main-content" className="not-found-page">
       <Card className="not-found-card">
         <div className="not-found-inner">
           <div className="not-found-logo-wrap">
@@ -11,6 +11,8 @@ function NotFound() {
               <img
                 src="/logo/sharebill-logo.png"
                 alt="Share.Bill"
+                width={198}
+                height={99}
                 className="official-logo-img"
               />
             </span>

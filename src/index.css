@@ -1,23 +1,21 @@
 :root {
   /* Typography */
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont,
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono',
-    Menlo, monospace;
 
-  /* Surface & Canvas Palette (Soft Neutral Slate) */
+  /* Surface & Canvas Palette */
   --bg-canvas: #f1f5f9;
   --bg-surface: #ffffff;
   --bg-subtle: #f8fafc;
   --bg-muted: #e2e8f0;
 
-  /* Official Logo Deep Navy Palette (#162437 & #253955 from sharebill-logo.png) */
+  /* Brand Deep Navy Palette (#162437 & #253955) */
   --color-navy-950: #0f172a;
   --color-navy-900: #162437;
   --color-navy-800: #1e3048;
   --color-navy-700: #253955;
 
-  /* Official Logo Electric Blue Accent Palette (#0E79FB from ".Bill" in sharebill-logo.png) */
+  /* Brand Electric Blue Accent Palette (AA-compliant #0265DC for text & primary buttons) */
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
   --color-brand-200: #bfdbfe;
@@ -28,7 +26,7 @@
   --color-brand-800: #1e40af;
   --color-brand-900: #1e3a8a;
 
-  /* Semantic Success / Verified Palette (Emerald for Verified Rp0 & Ready States) */
+  /* Semantic Success / Verified Palette */
   --color-emerald-50: #ecfdf5;
   --color-emerald-100: #d1fae5;
   --color-emerald-200: #a7f3d0;
@@ -38,16 +36,16 @@
   --color-emerald-800: #065f46;
   --color-emerald-900: #064e3b;
 
-  /* Text Hierarchy */
+  /* Text Hierarchy (WCAG AA verified >= 4.5:1) */
   --text-primary: #162437;
   --text-secondary: #334155;
-  --text-muted: #64748b;
-  --text-placeholder: #94a3b8;
+  --text-muted: #475569;
+  --text-placeholder: #5e6e82;
 
   /* Borders & Dividers */
   --border-subtle: #e2e8f0;
   --border-default: #cbd5e1;
-  --border-focus: #0e79fb;
+  --border-focus: #0265dc;
 
   /* Semantic Status Colors */
   --color-amber-50: #fffbeb;
@@ -68,21 +66,19 @@
   --radius-pill: 9999px;
 
   /* Layered Elevation Shadows */
-  --shadow-xs: 0 1px 2px rgba(22, 36, 55, 0.04);
-  --shadow-sm: 0 1px 3px rgba(22, 36, 55, 0.05),
-    0 4px 12px rgba(22, 36, 55, 0.03);
-  --shadow-md: 0 4px 6px -1px rgba(22, 36, 55, 0.07),
-    0 12px 24px -4px rgba(22, 36, 55, 0.06);
-  --shadow-lg: 0 20px 25px -5px rgba(22, 36, 55, 0.14),
-    0 8px 10px -6px rgba(22, 36, 55, 0.06);
+  --shadow-xs: 0 1px 2px rgba(22, 36, 55, 0.05);
+  --shadow-sm: 0 1px 2px rgba(22, 36, 55, 0.04),
+    0 4px 12px -2px rgba(22, 36, 55, 0.06);
+  --shadow-md: 0 4px 8px -2px rgba(22, 36, 55, 0.06),
+    0 12px 24px -6px rgba(22, 36, 55, 0.08);
+  --shadow-lg: 0 14px 28px -6px rgba(15, 23, 42, 0.22),
+    0 6px 12px -4px rgba(15, 23, 42, 0.1);
 
-  /* Motion & Micro-Animation Tokens */
+  /* Motion Tokens (MOTION 2: purposeful feedback & short entrances) */
   --ease-out-modern: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 180ms;
-  --duration-base: 260ms;
-  --duration-slow: 420ms;
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-enter: 280ms;
 
   font-family: var(--font-sans);
   color: var(--text-primary);
@@ -114,8 +110,27 @@ textarea {
   font: inherit;
 }
 
-button {
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+[role='button']:not([aria-disabled='true']),
+[role='checkbox']:not([aria-disabled='true']) {
   cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
 }
 
 a {
@@ -125,4 +140,25 @@ a {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background-color: var(--color-navy-900);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  border: 2px solid #93c5fd;
+  box-shadow: var(--shadow-md);
+  transition: top var(--duration-fast) ease;
+}
+
+.skip-link:focus {
+  top: 12px;
+  outline: none;
 }

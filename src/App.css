@@ -1,8 +1,6 @@
 @import './styles/components.css';
 
-/* ==========================================================================
-   App Shell, Official Logo Viewport, Header, Main Layout & Footer
-   ========================================================================== */
+/* App shell, logo viewport, sticky header, main container, and footer */
 
 #root {
   min-height: 100vh;
@@ -19,10 +17,7 @@
   flex: 1;
 }
 
-/* --------------------------------------------------------------------------
-   0. Official Logo Viewport (Non-Distorting Transparent Padding Trim)
-   Source: /logo/sharebill-logo.png (198x99, artwork bbox 112x30 at center)
-   -------------------------------------------------------------------------- */
+/* Official logo viewport: trims transparent padding of 198x99 artwork cleanly */
 .logo-viewport {
   display: inline-flex;
   align-items: center;
@@ -44,30 +39,14 @@
 }
 
 .logo-viewport-nav {
-  width: 126px;
-}
-
-.logo-viewport-hero {
-  width: 108px;
-}
-
-.logo-viewport-footer {
-  width: 114px;
+  width: 122px;
 }
 
 .logo-viewport-md {
   width: 146px;
 }
 
-.logo-viewport-sm {
-  width: 102px;
-}
-
-.logo-viewport-xs {
-  width: 86px;
-}
-
-/* Official White Logo (/logo/Share.Bill Connected Pill Logo.png) for Dark Navy Surfaces */
+/* White logo for dark navy surfaces (118x47) */
 .official-logo-white-img {
   display: block;
   height: auto;
@@ -76,30 +55,24 @@
 }
 
 .logo-white-footer {
-  width: 132px;
-}
-
-.logo-white-hero {
   width: 126px;
 }
 
-.logo-white-header {
-  width: 118px;
-}
-
-.footer-logo-dark-link,
-.hero-logo-dark-wrap,
-.page-header-logo-dark {
+.footer-logo-dark-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   text-decoration: none;
+  border-radius: 6px;
 }
 
-/* --------------------------------------------------------------------------
-   1. Sticky Modern Header
-   -------------------------------------------------------------------------- */
+.footer-logo-dark-link:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 4px;
+}
+
+/* Sticky header */
 .site-header {
   position: sticky;
   top: 0;
@@ -107,7 +80,7 @@
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-xs);
+  box-shadow: 0 1px 3px rgba(22, 36, 55, 0.04);
 }
 
 .header-container {
@@ -117,38 +90,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 10px;
   color: var(--color-navy-900);
   text-decoration: none;
+  border-radius: 8px;
 }
 
 .brand:hover {
   text-decoration: none;
 }
 
-.brand-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-brand-700);
-  background-color: var(--color-brand-50);
-  border: 1px solid var(--color-brand-200);
-  border-radius: var(--radius-pill);
-  letter-spacing: 0.01em;
-}
-
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   background-color: var(--bg-canvas);
   padding: 4px;
   border-radius: 10px;
@@ -156,16 +118,20 @@
 }
 
 .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   color: var(--text-secondary);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 7px 14px;
+  padding: 0 14px;
   border-radius: 7px;
   text-decoration: none;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
 }
 
 .nav-link:hover {
@@ -175,24 +141,22 @@
 
 .nav-link.active {
   background-color: var(--bg-surface);
-  color: var(--color-brand-600);
+  color: var(--color-brand-700);
   font-weight: 700;
   box-shadow: var(--shadow-xs);
 }
 
-/* --------------------------------------------------------------------------
-   2. Main Content Container
-   -------------------------------------------------------------------------- */
+/* Main content container */
 main {
   width: min(calc(100% - 32px), 1040px);
   margin: 0 auto;
-  padding: 34px 0 64px;
+  padding: clamp(24px, 3vw, 36px) 0 clamp(44px, 5vw, 64px);
 }
 
 h1 {
   margin: 0 0 10px;
-  font-size: 32px;
-  line-height: 1.22;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.2;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--color-navy-900);
@@ -200,8 +164,8 @@ h1 {
 
 h2 {
   margin: 0;
-  font-size: 19px;
-  line-height: 1.35;
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.32;
   font-weight: 700;
   color: var(--color-navy-900);
 }
@@ -211,9 +175,7 @@ p {
   line-height: 1.6;
 }
 
-/* --------------------------------------------------------------------------
-   3. Site Footer
-   -------------------------------------------------------------------------- */
+/* Site footer */
 .site-footer {
   background-color: var(--color-navy-900);
   color: #cbd5e1;
@@ -224,93 +186,83 @@ p {
 .footer-container {
   width: min(calc(100% - 32px), 1040px);
   margin: 0 auto;
-  padding: 36px 0 28px;
+  padding: 32px 0 24px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 32px;
+  gap: 28px;
   flex-wrap: wrap;
 }
 
 .footer-brand-col {
-  max-width: 480px;
+  max-width: 460px;
 }
 
 .footer-brand-row {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
-}
-
-.footer-logo-surface {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #ffffff;
-  padding: 5px 10px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.footer-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background-color: rgba(14, 121, 251, 0.18);
-  color: #93c5fd;
-  border: 1px solid rgba(59, 130, 246, 0.35);
 }
 
 .footer-desc {
   margin: 0;
   font-size: 13.5px;
-  line-height: 1.55;
-  color: #94a3b8;
+  line-height: 1.6;
+  color: #cbd5e1;
 }
 
 .footer-links-col {
   display: flex;
-  gap: 44px;
+  gap: 40px;
   flex-wrap: wrap;
 }
 
 .footer-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .footer-nav-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: #ffffff;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   font-size: 13.5px;
   color: #cbd5e1;
   text-decoration: none;
-  transition: color 0.15s ease;
+  border-radius: 4px;
+  transition: color var(--duration-fast) ease;
 }
 
 .footer-link:hover {
-  color: #60a5fa;
-  text-decoration: none;
+  color: #93c5fd;
+  text-decoration: underline;
+}
+
+.footer-link:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
 }
 
 .footer-meta {
   font-size: 13px;
   color: #94a3b8;
+  line-height: 1.6;
 }
 
 .footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding: 16px 0;
 }
 
@@ -326,22 +278,6 @@ p {
   color: #94a3b8;
 }
 
-.footer-status-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #cbd5e1;
-  font-weight: 600;
-}
-
-.dot-online {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--color-emerald-500);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-}
-
 @media (max-width: 640px) {
   .header-container {
     min-height: 60px;
@@ -349,23 +285,19 @@ p {
   }
 
   .logo-viewport-nav {
-    width: 110px;
-  }
-
-  .brand-badge {
-    display: none;
+    width: 108px;
   }
 
   .nav-link {
-    padding: 6px 10px;
-    font-size: 13px;
+    padding: 0 11px;
+    font-size: 13.5px;
   }
 
-  main {
-    padding: 20px 0 44px;
+  .footer-links-col {
+    gap: 28px;
   }
 
-  h1 {
-    font-size: 25px;
+  .footer-link {
+    min-height: 44px;
   }
 }
