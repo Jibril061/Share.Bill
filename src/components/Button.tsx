@@ -1,6 +1,12 @@
 import React from 'react'
 
-export type ButtonVariant = 'primary' | 'secondary'
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'danger'
+  | 'navy'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 export interface ButtonProps

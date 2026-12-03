@@ -1,138 +1,371 @@
 @import './styles/components.css';
 
-.site-header {
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.header-container {
-  width: min(calc(100% - 32px), 960px);
-  min-height: 72px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.brand {
-  color: #121826;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.site-header nav {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.nav-link {
-  color: #4b5563;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.nav-link.active {
-  color: #059669;
-  font-weight: 700;
-}
-
-@media (max-width: 480px) {
-  .header-container {
-    gap: 12px;
-  }
-
-  .site-header nav {
-    gap: 12px;
-  }
-
-  .brand {
-    font-size: 18px;
-  }
-}
+/* ==========================================================================
+   App Shell, Official Logo Viewport, Header, Main Layout & Footer
+   ========================================================================== */
 
 #root {
   min-height: 100vh;
 }
 
-main {
-  width: min(calc(100% - 32px), 960px);
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-canvas);
+}
+
+.app-content {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   0. Official Logo Viewport (Non-Distorting Transparent Padding Trim)
+   Source: /logo/sharebill-logo.png (198x99, artwork bbox 112x30 at center)
+   -------------------------------------------------------------------------- */
+.logo-viewport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  aspect-ratio: 118 / 34;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.official-logo-img {
+  width: 167.8%;
+  height: auto;
+  max-width: none;
+  display: block;
+  transform: translateY(4%);
+  user-select: none;
+  pointer-events: none;
+}
+
+.logo-viewport-nav {
+  width: 126px;
+}
+
+.logo-viewport-hero {
+  width: 108px;
+}
+
+.logo-viewport-footer {
+  width: 114px;
+}
+
+.logo-viewport-md {
+  width: 146px;
+}
+
+.logo-viewport-sm {
+  width: 102px;
+}
+
+.logo-viewport-xs {
+  width: 86px;
+}
+
+/* Official White Logo (/logo/Share.Bill Connected Pill Logo.png) for Dark Navy Surfaces */
+.official-logo-white-img {
+  display: block;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.logo-white-footer {
+  width: 132px;
+}
+
+.logo-white-hero {
+  width: 126px;
+}
+
+.logo-white-header {
+  width: 118px;
+}
+
+.footer-logo-dark-link,
+.hero-logo-dark-wrap,
+.page-header-logo-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. Sticky Modern Header
+   -------------------------------------------------------------------------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.header-container {
+  width: min(calc(100% - 32px), 1040px);
+  min-height: 68px;
   margin: 0 auto;
-  padding: 48px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-navy-900);
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-brand-700);
+  background-color: var(--color-brand-50);
+  border: 1px solid var(--color-brand-200);
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.01em;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-canvas);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.nav-link {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 7px;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-navy-900);
+  text-decoration: none;
+}
+
+.nav-link.active {
+  background-color: var(--bg-surface);
+  color: var(--color-brand-600);
+  font-weight: 700;
+  box-shadow: var(--shadow-xs);
+}
+
+/* --------------------------------------------------------------------------
+   2. Main Content Container
+   -------------------------------------------------------------------------- */
+main {
+  width: min(calc(100% - 32px), 1040px);
+  margin: 0 auto;
+  padding: 34px 0 64px;
 }
 
 h1 {
-  margin: 0 0 12px;
-  font-size: 36px;
-  line-height: 44px;
-  color: #121826;
+  margin: 0 0 10px;
+  font-size: 32px;
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--color-navy-900);
 }
 
 h2 {
-  margin: 24px 0 12px;
-  font-size: 20px;
-  line-height: 28px;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--color-navy-900);
 }
 
 p {
-  color: #4b5563;
+  color: var(--text-secondary);
   line-height: 1.6;
 }
 
-section {
-  margin-top: 28px;
-  padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+/* --------------------------------------------------------------------------
+   3. Site Footer
+   -------------------------------------------------------------------------- */
+.site-footer {
+  background-color: var(--color-navy-900);
+  color: #cbd5e1;
+  border-top: 1px solid var(--color-navy-800);
+  margin-top: auto;
 }
 
-button {
-  padding: 10px 16px;
-  color: #ffffff;
-  background: #059669;
-  border: none;
-  border-radius: 8px;
+.footer-container {
+  width: min(calc(100% - 32px), 1040px);
+  margin: 0 auto;
+  padding: 36px 0 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.footer-brand-col {
+  max-width: 480px;
+}
+
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-logo-surface {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
+  padding: 5px 10px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.footer-pill {
+  font-size: 11px;
   font-weight: 600;
-  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(14, 121, 251, 0.18);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
 }
 
-button:hover {
-  background: #047857;
+.footer-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #94a3b8;
 }
 
-input {
-  display: block;
-  width: 100%;
-  max-width: 420px;
-  margin-top: 8px;
-  padding: 10px 12px;
-  color: #121826;
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+.footer-links-col {
+  display: flex;
+  gap: 44px;
+  flex-wrap: wrap;
 }
 
-a {
-  color: #059669;
+.footer-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-a:hover {
-  text-decoration: underline;
+.footer-nav-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  margin-bottom: 4px;
 }
 
-@media (max-width: 600px) {
+.footer-link {
+  font-size: 13.5px;
+  color: #cbd5e1;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+  color: #60a5fa;
+  text-decoration: none;
+}
+
+.footer-meta {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px 0;
+}
+
+.footer-bottom-inner {
+  width: min(calc(100% - 32px), 1040px);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.footer-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.dot-online {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color-emerald-500);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+@media (max-width: 640px) {
+  .header-container {
+    min-height: 60px;
+    gap: 10px;
+  }
+
+  .logo-viewport-nav {
+    width: 110px;
+  }
+
+  .brand-badge {
+    display: none;
+  }
+
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
   main {
-    padding: 28px 0;
+    padding: 20px 0 44px;
   }
 
   h1 {
-    font-size: 28px;
-    line-height: 36px;
-  }
-
-  section {
-    padding: 18px;
+    font-size: 25px;
   }
 }
