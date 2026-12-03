@@ -27,3 +27,13 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Assignment, reports, and scratch files
+docs/
+scratch/
+scratch_test.*
+*.pdf
+*.zip
+Tugas*
+PENGUMPULAN_*
+TUGAS_*
