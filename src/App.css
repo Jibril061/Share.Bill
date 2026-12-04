@@ -345,11 +345,18 @@ p {
 @media (max-width: 640px) {
   .header-container {
     min-height: 60px;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 0;
   }
 
   .logo-viewport-nav {
-    width: 110px;
+    width: 102px;
+  }
+
+  .brand {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .brand-badge {
@@ -357,8 +364,30 @@ p {
   }
 
   .nav-link {
-    padding: 6px 10px;
-    font-size: 13px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .footer-logo-dark-link {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .footer-nav-group {
+    gap: 4px;
+  }
+
+  .footer-link {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 
   main {

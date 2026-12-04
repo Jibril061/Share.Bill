@@ -230,12 +230,10 @@ export function calculateBillBreakdown(
     const itemPrice = Math.max(0, Math.round(Number(item.price) || 0))
     if (itemPrice <= 0) continue
 
-    // Jika assignedMembers kosong atau tidak valid, fallback ke seluruh anggota
-    const validAssignees = (item.assignedMembers || []).filter((m) =>
+    // Jangan alihkan biaya diam-diam ke anggota lain jika item tidak memiliki pemesan valid
+    const assignees = (item.assignedMembers || []).filter((m) =>
       memberSet.has(m),
     )
-    const assignees =
-      validAssignees.length > 0 ? validAssignees : [...cleanMembers]
 
     if (assignees.length === 0) continue
 

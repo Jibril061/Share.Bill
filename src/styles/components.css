@@ -3488,3 +3488,124 @@
     right: 20px;
   }
 }
+
+/* ==========================================================================
+   15. US-02/US-04 Consistency States, Inline SVG Icons & Mobile Touch Targets
+   ========================================================================== */
+.inline-ui-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+.menu-order-card.has-no-assignee {
+  border-color: #f59e0b;
+  background-color: #fffbeb;
+}
+
+.menu-split-badge.is-unassigned {
+  background-color: var(--color-red-50);
+  color: var(--color-red-700);
+  border: 1px solid var(--color-red-200);
+}
+
+.menu-unassigned-alert {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background-color: var(--color-red-50);
+  border: 1px solid var(--color-red-200);
+  border-radius: var(--radius-sm);
+  color: var(--color-red-700);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.live-result-warning-guide {
+  margin-top: 22px;
+  padding: 16px 20px;
+  background-color: var(--color-amber-50);
+  border: 1px solid var(--color-amber-200);
+  border-radius: var(--radius-md);
+  color: var(--color-amber-800);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.inline-warning-feedback {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background-color: var(--color-amber-50);
+  border: 1px solid var(--color-amber-200);
+  border-radius: var(--radius-sm);
+  color: var(--color-amber-800);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .form-input {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .member-chip {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .charge-box-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .preset-pills {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm,
+  .btn-md,
+  .btn-sample-loader,
+  .quick-suggestion-chip,
+  .btn-disclosure-toggle,
+  .charge-quick-btn,
+  .btn-quick-select,
+  .btn-quick-clear,
+  .checkbox-chip,
+  .btn-only-member,
+  .row-member-checkbox,
+  .btn-row-only,
+  .row-all-toggle,
+  .btn-reset-ghost,
+  .btn-edit-item,
+  .btn-delete-item,
+  .preset-pill,
+  .back-link,
+  .error-notice-close,
+  .opening-skip-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .btn-edit-item,
+  .btn-delete-item,
+  .preset-pill,
+  .btn-reset-ghost,
+  .error-notice-close {
+    justify-content: center;
+  }
+
+  .member-edit-btn,
+  .member-delete {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
