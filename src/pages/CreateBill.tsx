@@ -283,6 +283,34 @@ function CreateBill() {
   // Validasi Nama Tagihan
   const billNameHasError = billNameTouched && billName.trim() === ''
 
+  // Validasi Input Biaya Tambahan (Pajak, Layanan, Diskon)
+  const getChargeError = (
+    rawValue: string,
+    label: string,
+    isPercent: boolean,
+  ): string | null => {
+    if (rawValue.trim() === '') return null
+    const parsed = Number(rawValue)
+    if (!Number.isFinite(parsed)) {
+      return `${label} harus berupa angka yang valid.`
+    }
+    if (parsed < 0) {
+      return `${label} tidak boleh bernilai negatif.`
+    }
+    if (isPercent && parsed > 100) {
+      return `${label} maksimal 100%.`
+    }
+    return null
+  }
+
+  const taxError = getChargeError(taxPercent, 'Pajak', true)
+  const serviceError = getChargeError(servicePercent, 'Biaya layanan', true)
+  const discountError = getChargeError(
+    discountValue,
+    'Diskon',
+    discountType === 'percent',
+  )
+
   // Pemesan aktif yang valid pada form tambah menu
   const activeNewAssignees = useMemo(
     () => selectedNewAssignees.filter((m) => members.includes(m)),
@@ -1370,6 +1398,7 @@ function CreateBill() {
                   handleAddOrSaveMenuItem()
                 }
               }}
+              onWheel={(e) => e.currentTarget.blur()}
               labelSuffix={
                 showPricePreview ? (
                   <span className="inline-price-preview tabular-nums">
@@ -1819,7 +1848,7 @@ function CreateBill() {
         {(showCustomCharges || hasActiveCharges) && (
           <div className="charges-grid">
             {/* Pajak PB1 */}
-            <div className="charge-box">
+            <div className={`charge-box ${taxError ? 'has-error' : ''}`.trim()}>
               <div className="charge-box-top">
                 <label htmlFor="tax-percent" className="form-label">
                   Pajak Restoran / PB1 (%)
@@ -1840,20 +1869,35 @@ function CreateBill() {
               <input
                 id="tax-percent"
                 type="number"
+                inputMode="decimal"
                 min={0}
                 max={100}
                 step="0.5"
                 className="form-input tabular-nums"
                 value={taxPercent}
+                aria-invalid={Boolean(taxError)}
+                aria-describedby={taxError ? 'tax-percent-error' : undefined}
                 onChange={(e) => setTaxPercent(e.target.value)}
+                onBlur={() => {
+                  if (taxPercent.trim() === '') setTaxPercent('0')
+                }}
+                onWheel={(e) => e.currentTarget.blur()}
               />
-              <span className="charge-helper tabular-nums">
-                Tambahan Pajak: +{formatRupiah(livePreviewCalc.taxAmount)}
-              </span>
+              {taxError ? (
+                <p id="tax-percent-error" className="form-error" role="alert">
+                  {taxError}
+                </p>
+              ) : (
+                <span className="charge-helper tabular-nums">
+                  Tambahan Pajak: +{formatRupiah(livePreviewCalc.taxAmount)}
+                </span>
+              )}
             </div>
 
             {/* Biaya Layanan */}
-            <div className="charge-box">
+            <div
+              className={`charge-box ${serviceError ? 'has-error' : ''}`.trim()}
+            >
               <div className="charge-box-top">
                 <label htmlFor="service-percent" className="form-label">
                   Service Charge / Layanan (%)
@@ -1874,20 +1918,41 @@ function CreateBill() {
               <input
                 id="service-percent"
                 type="number"
+                inputMode="decimal"
                 min={0}
                 max={100}
                 step="0.5"
                 className="form-input tabular-nums"
                 value={servicePercent}
+                aria-invalid={Boolean(serviceError)}
+                aria-describedby={
+                  serviceError ? 'service-percent-error' : undefined
+                }
                 onChange={(e) => setServicePercent(e.target.value)}
+                onBlur={() => {
+                  if (servicePercent.trim() === '') setServicePercent('0')
+                }}
+                onWheel={(e) => e.currentTarget.blur()}
               />
-              <span className="charge-helper tabular-nums">
-                Tambahan Layanan: +{formatRupiah(livePreviewCalc.serviceAmount)}
-              </span>
+              {serviceError ? (
+                <p
+                  id="service-percent-error"
+                  className="form-error"
+                  role="alert"
+                >
+                  {serviceError}
+                </p>
+              ) : (
+                <span className="charge-helper tabular-nums">
+                  Tambahan Layanan: +{formatRupiah(livePreviewCalc.serviceAmount)}
+                </span>
+              )}
             </div>
 
             {/* Diskon */}
-            <div className="charge-box">
+            <div
+              className={`charge-box ${discountError ? 'has-error' : ''}`.trim()}
+            >
               <div className="charge-box-top">
                 <label htmlFor="discount-value" className="form-label">
                   Diskon / Potongan Promo
@@ -1918,18 +1983,38 @@ function CreateBill() {
               <input
                 id="discount-value"
                 type="number"
+                inputMode="decimal"
                 min={0}
-                step={discountType === 'nominal' ? 1000 : 1}
+                max={discountType === 'percent' ? 100 : undefined}
+                step={discountType === 'nominal' ? 1000 : 0.5}
                 placeholder={
                   discountType === 'nominal' ? 'Contoh: 15000' : 'Contoh: 20'
                 }
                 className="form-input tabular-nums"
                 value={discountValue}
+                aria-invalid={Boolean(discountError)}
+                aria-describedby={
+                  discountError ? 'discount-value-error' : undefined
+                }
                 onChange={(e) => setDiscountValue(e.target.value)}
+                onBlur={() => {
+                  if (discountValue.trim() === '') setDiscountValue('0')
+                }}
+                onWheel={(e) => e.currentTarget.blur()}
               />
-              <span className="charge-helper tabular-nums">
-                Potongan Diskon: -{formatRupiah(livePreviewCalc.discountAmount)}
-              </span>
+              {discountError ? (
+                <p
+                  id="discount-value-error"
+                  className="form-error"
+                  role="alert"
+                >
+                  {discountError}
+                </p>
+              ) : (
+                <span className="charge-helper tabular-nums">
+                  Potongan Diskon: -{formatRupiah(livePreviewCalc.discountAmount)}
+                </span>
+              )}
             </div>
           </div>
         )}

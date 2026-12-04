@@ -352,12 +352,14 @@
   box-shadow: 0 0 0 4px rgba(2, 101, 220, 0.14);
 }
 
-.form-field.has-error .form-input {
+.form-field.has-error .form-input,
+.charge-box.has-error .form-input {
   border-color: var(--color-red-600);
   background-color: #fffafa;
 }
 
-.form-field.has-error .form-input:focus {
+.form-field.has-error .form-input:focus,
+.charge-box.has-error .form-input:focus {
   outline: 2px solid var(--color-red-600);
   border-color: var(--color-red-600);
   box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14);
