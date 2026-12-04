@@ -281,23 +281,43 @@ p {
 @media (max-width: 640px) {
   .header-container {
     min-height: 60px;
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 0;
   }
 
   .logo-viewport-nav {
-    width: 108px;
+    width: 102px;
+  }
+
+  .brand {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .nav-link {
-    padding: 0 11px;
-    font-size: 13.5px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .footer-logo-dark-link {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .footer-links-col {
     gap: 28px;
   }
 
+  .footer-nav-group {
+    gap: 4px;
+  }
+
   .footer-link {
+    min-width: 44px;
     min-height: 44px;
   }
 }

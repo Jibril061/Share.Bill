@@ -41,11 +41,89 @@ function loadInitialDraft(): Partial<DraftData> {
   if (typeof window === 'undefined') return {}
   try {
     const savedRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
-    if (savedRaw) {
-      return JSON.parse(savedRaw) as Partial<DraftData>
+    if (!savedRaw) return {}
+    const parsed: unknown = JSON.parse(savedRaw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {}
+    }
+
+    const record = parsed as Record<string, unknown>
+
+    // Validasi & deduplikasi daftar anggota (hanya string non-kosong)
+    const cleanMembers: string[] = []
+    if (Array.isArray(record.members)) {
+      for (const m of record.members) {
+        if (typeof m !== 'string') continue
+        const trimmed = m.trim()
+        if (!trimmed) continue
+        const isDup = cleanMembers.some(
+          (existing) => existing.toLowerCase() === trimmed.toLowerCase(),
+        )
+        if (!isDup) {
+          cleanMembers.push(trimmed)
+        }
+      }
+    }
+
+    const memberSet = new Set(cleanMembers)
+
+    // Validasi skema item menu; jangan mengalihkan pemesan diam-diam
+    const cleanMenuItems: MenuItem[] = []
+    if (Array.isArray(record.menuItems)) {
+      record.menuItems.forEach((rawItem, idx) => {
+        if (
+          typeof rawItem !== 'object' ||
+          rawItem === null ||
+          Array.isArray(rawItem)
+        ) {
+          return
+        }
+        const item = rawItem as Record<string, unknown>
+        const name = typeof item.name === 'string' ? item.name.trim() : ''
+        const price =
+          typeof item.price === 'number' &&
+          Number.isFinite(item.price) &&
+          item.price > 0
+            ? Math.round(item.price)
+            : 0
+        if (!name || price <= 0) return
+
+        const id =
+          typeof item.id === 'string' && item.id.trim()
+            ? item.id.trim()
+            : `restored-${idx}-${Date.now()}`
+
+        const assignedMembers = Array.isArray(item.assignedMembers)
+          ? Array.from(
+              new Set(
+                item.assignedMembers
+                  .filter((m): m is string => typeof m === 'string')
+                  .map((m) => m.trim())
+                  .filter((m) => memberSet.has(m)),
+              ),
+            )
+          : []
+
+        cleanMenuItems.push({ id, name, price, assignedMembers })
+      })
+    }
+
+    return {
+      billName: typeof record.billName === 'string' ? record.billName : '',
+      billDate: typeof record.billDate === 'string' ? record.billDate : '',
+      billNote: typeof record.billNote === 'string' ? record.billNote : '',
+      members: cleanMembers,
+      menuItems: cleanMenuItems,
+      taxPercent:
+        typeof record.taxPercent === 'string' ? record.taxPercent : '0',
+      servicePercent:
+        typeof record.servicePercent === 'string' ? record.servicePercent : '0',
+      discountType: record.discountType === 'percent' ? 'percent' : 'nominal',
+      discountValue:
+        typeof record.discountValue === 'string' ? record.discountValue : '0',
     }
   } catch {
-    // Abaikan jika sessionStorage tidak tersedia
+    // Abaikan jika sessionStorage tidak tersedia atau JSON rusak
   }
   return {}
 }
@@ -174,15 +252,21 @@ function CreateBill() {
     discountValue,
   ])
 
+  // Daftar menu yang belum memiliki pemesan valid (kasus hapus anggota tunggal)
+  const unassignedMenus = useMemo(
+    () =>
+      menuItems.filter(
+        (item) =>
+          item.assignedMembers.filter((m) => members.includes(m)).length === 0,
+      ),
+    [menuItems, members],
+  )
+
   // H2: Status Kesiapan Hitung Tagihan
   const isBillNameValid = billName.trim().length > 0
   const isMembersValid = members.length >= 1
   const isMenuItemsValid =
-    menuItems.length >= 1 &&
-    menuItems.every(
-      (item) =>
-        item.assignedMembers.filter((m) => members.includes(m)).length >= 1,
-    )
+    menuItems.length >= 1 && unassignedMenus.length === 0
   const isReadyToCalculate =
     isBillNameValid && isMembersValid && isMenuItemsValid
   const metCount =
@@ -207,25 +291,22 @@ function CreateBill() {
   const isAllSelectedForNew =
     members.length > 0 && activeNewAssignees.length === members.length
 
-  // Perhitungan Otomatis & Real-Time setiap kali anggota, menu, pemesan, atau pajak/diskon berubah
+  // Perhitungan Otomatis & Real-Time ditahan bila ada menu tanpa pemesan (US-04 AC-3)
   const liveCalculationResult = useMemo<CalculationResult | null>(() => {
-    if (members.length === 0 || menuItems.length === 0) {
+    if (
+      members.length === 0 ||
+      menuItems.length === 0 ||
+      unassignedMenus.length > 0
+    ) {
       return null
     }
-    const normalizedItems: MenuItem[] = menuItems.map((it) => {
-      const valid = it.assignedMembers.filter((m) => members.includes(m))
-      return {
-        ...it,
-        assignedMembers: valid.length > 0 ? valid : [...members],
-      }
-    })
 
     return calculateBillBreakdown({
       billName: billName.trim() || 'Tagihan Makan Bersama',
       billDate,
       billNote,
       members,
-      menuItems: normalizedItems,
+      menuItems,
       charges: {
         taxPercent: parseFloat(taxPercent) || 0,
         servicePercent: parseFloat(servicePercent) || 0,
@@ -239,6 +320,7 @@ function CreateBill() {
     billNote,
     members,
     menuItems,
+    unassignedMenus.length,
     taxPercent,
     servicePercent,
     discountType,
@@ -302,8 +384,13 @@ function CreateBill() {
     setCalcNotice(null)
 
     if (duplicates.length > 0) {
+      setMemberSuccessHint(
+        addedNow.length === 1
+          ? `✓ ${addedNow[0]} berhasil ditambahkan.`
+          : `✓ ${addedNow.length} anggota (${addedNow.join(', ')}) berhasil ditambahkan.`,
+      )
       setMemberError(
-        `${addedNow.join(', ')} berhasil ditambahkan. Nama "${duplicates.join(', ')}" dilewati karena sudah terdaftar.`,
+        `Nama duplikat dilewati karena sudah terdaftar: "${duplicates.join(', ')}".`,
       )
     } else {
       setMemberError(null)
@@ -326,29 +413,44 @@ function CreateBill() {
 
   const handleRemoveMember = (nameToRemove: string) => {
     const updatedMembers = members.filter((m) => m !== nameToRemove)
-    setMembers(updatedMembers)
-    setSelectedNewAssignees((prev) => {
-      const filtered = prev.filter((m) => m !== nameToRemove)
-      return filtered.length > 0 ? filtered : [...updatedMembers]
+    const orphanedMenuNames: string[] = []
+
+    const nextMenuItems = menuItems.map((item) => {
+      const hadMember = item.assignedMembers.includes(nameToRemove)
+      const filtered = item.assignedMembers.filter((m) => m !== nameToRemove)
+      if (hadMember && filtered.length === 0) {
+        orphanedMenuNames.push(item.name)
+      }
+      return {
+        ...item,
+        assignedMembers: filtered,
+      }
     })
 
-    // Perbarui assignedMembers pada setiap item menu
-    setMenuItems((prevItems) =>
-      prevItems.map((item) => {
-        const filtered = item.assignedMembers.filter((m) => m !== nameToRemove)
-        return {
-          ...item,
-          assignedMembers:
-            filtered.length > 0 ? filtered : [...updatedMembers],
-        }
-      }),
-    )
+    setMembers(updatedMembers)
+    setSelectedNewAssignees((prev) => prev.filter((m) => m !== nameToRemove))
+    setMenuItems(nextMenuItems)
 
     if (editingMemberOldName === nameToRemove) {
       setEditingMemberOldName(null)
       setEditingMemberNewName('')
     }
-    setMemberSuccessHint(null)
+
+    setMemberError(null)
+    setCalcNotice(null)
+
+    if (orphanedMenuNames.length > 0) {
+      setMemberSuccessHint(
+        `Anggota "${nameToRemove}" dihapus. Perhatian: ${orphanedMenuNames.length} menu (${orphanedMenuNames.join(', ')}) kini belum memiliki pemesan.`,
+      )
+      setItemError(
+        `Menu "${orphanedMenuNames.join('", "')}" kehilangan seluruh pemesan karena "${nameToRemove}" dihapus. Pilih pemesan baru atau hapus menu tersebut agar tagihan dapat dihitung.`,
+      )
+    } else {
+      setMemberSuccessHint(
+        `✓ Anggota "${nameToRemove}" berhasil dihapus dari daftar.`,
+      )
+    }
   }
 
   const startEditMember = (memberName: string) => {
@@ -390,6 +492,9 @@ function CreateBill() {
       prev.map((m) => (m === editingMemberOldName ? trimmed : m)),
     )
 
+    setMemberSuccessHint(
+      `✓ Nama anggota "${editingMemberOldName}" berhasil diubah menjadi "${trimmed}".`,
+    )
     setEditingMemberOldName(null)
     setEditingMemberNewName('')
     setMemberError(null)
@@ -546,6 +651,9 @@ function CreateBill() {
         const next = exists
           ? current.filter((m) => m !== memberName)
           : [...current, memberName]
+        if (next.length > 0 && itemError) {
+          setItemError(null)
+        }
         return { ...item, assignedMembers: next }
       }),
     )
@@ -554,6 +662,7 @@ function CreateBill() {
   const handleAssignAllRow = (itemId: string) => {
     if (members.length === 0) return
     setRowAssigneeHint(null)
+    if (itemError) setItemError(null)
     setMenuItems((prev) =>
       prev.map((item) =>
         item.id === itemId ? { ...item, assignedMembers: [...members] } : item,
@@ -586,6 +695,14 @@ function CreateBill() {
         'Tambahkan minimal 1 menu pesanan pada Langkah 3 untuk menghitung total tagihan.',
       )
       itemNameInputRef.current?.focus()
+      return
+    }
+
+    if (unassignedMenus.length > 0) {
+      const names = unassignedMenus.map((m) => m.name).join(', ')
+      setCalcNotice(
+        `Perhitungan ditahan karena ${unassignedMenus.length} menu belum memiliki pemesan (${names}). Pilih pemesan baru pada Langkah 3 atau hapus menu tersebut.`,
+      )
       return
     }
 
@@ -1068,15 +1185,15 @@ function CreateBill() {
           </Button>
         </div>
 
-        {memberError && (
-          <p className="form-error" role="alert">
-            {memberError}
+        {memberSuccessHint && (
+          <p className="inline-success-feedback" role="status">
+            {memberSuccessHint}
           </p>
         )}
 
-        {!memberError && memberSuccessHint && (
-          <p className="inline-success-feedback" role="status">
-            {memberSuccessHint}
+        {memberError && (
+          <p className="form-error" role="alert">
+            {memberError}
           </p>
         )}
 
@@ -1290,8 +1407,26 @@ function CreateBill() {
 
           {members.length === 0 ? (
             <div className="assignee-empty-notice">
-              Tambahkan anggota di <strong>Langkah 2</strong> terlebih dahulu
-              agar Anda bisa memilih pemesan menu ini.
+              <svg
+                className="inline-ui-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+              </svg>
+              <span>
+                Tambahkan anggota di <strong>Langkah 2</strong> terlebih dahulu
+                agar Anda bisa memilih pemesan menu ini.
+              </span>
             </div>
           ) : (
             <div className="assignee-picker-bar">
@@ -1406,8 +1541,8 @@ function CreateBill() {
                 const validAssigned = item.assignedMembers.filter((m) =>
                   members.includes(m),
                 )
-                const effectiveAssigned =
-                  validAssigned.length > 0 ? validAssigned : members
+                const effectiveAssigned = validAssigned
+                const hasNoAssignee = effectiveAssigned.length === 0
                 const isShared = effectiveAssigned.length > 1
                 const perPersonShare =
                   effectiveAssigned.length > 0
@@ -1415,7 +1550,10 @@ function CreateBill() {
                     : item.price
 
                 return (
-                  <div key={item.id} className="menu-order-card">
+                  <div
+                    key={item.id}
+                    className={`menu-order-card ${hasNoAssignee ? 'has-no-assignee' : ''}`}
+                  >
                     <div className="menu-order-card-top">
                       <div className="menu-order-title-group">
                         <span className="menu-order-index tabular-nums">
@@ -1427,9 +1565,15 @@ function CreateBill() {
                               {item.name}
                             </strong>
                             <span
-                              className={`menu-split-badge ${isShared ? 'is-shared' : 'is-individual'}`}
+                              className={`menu-split-badge ${
+                                hasNoAssignee
+                                  ? 'is-unassigned'
+                                  : isShared
+                                    ? 'is-shared'
+                                    : 'is-individual'
+                              }`}
                             >
-                              {effectiveAssigned.length === 0
+                              {hasNoAssignee
                                 ? 'Belum ada pemesan'
                                 : isShared
                                   ? `Menu Bersama (${effectiveAssigned.length} org, ~${formatRupiah(perPersonShare)}/org)`
@@ -1518,8 +1662,49 @@ function CreateBill() {
                         </div>
                       )}
 
+                      {hasNoAssignee && (
+                        <p className="menu-unassigned-alert" role="alert">
+                          <svg
+                            className="inline-ui-icon"
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                            <path d="M12 9v4" />
+                            <path d="M12 17h.01" />
+                          </svg>
+                          <span>
+                            Menu ini belum memiliki pemesan. Pilih minimal 1
+                            anggota di atas atau klik <strong>Hapus</strong>.
+                          </span>
+                        </p>
+                      )}
+
                       {rowAssigneeHint?.itemId === item.id && (
                         <p className="row-assignee-hint" role="status">
+                          <svg
+                            className="inline-ui-icon"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 16v-4" />
+                            <path d="M12 8h.01" />
+                          </svg>{' '}
                           {rowAssigneeHint.message}
                         </p>
                       )}
@@ -1535,7 +1720,11 @@ function CreateBill() {
               </span>
               <span className="tabular-nums">
                 Subtotal Pesanan:{' '}
-                <strong>{formatRupiah(livePreviewCalc.subtotalAmount)}</strong>
+                <strong>
+                  {unassignedMenus.length > 0
+                    ? 'Menunggu pilihan pemesan'
+                    : formatRupiah(livePreviewCalc.subtotalAmount)}
+                </strong>
               </span>
             </div>
           </>
@@ -1594,9 +1783,35 @@ function CreateBill() {
               onClick={() => setShowCustomCharges((prev) => !prev)}
               aria-expanded={showCustomCharges}
             >
-              {showCustomCharges
-                ? 'Sembunyikan Kolom Manual'
-                : 'Atur Angka Manual'}
+              {showCustomCharges ? (
+                'Sembunyikan Kolom Manual'
+              ) : (
+                <>
+                  <svg
+                    className="inline-ui-icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="4" x2="4" y1="21" y2="14" />
+                    <line x1="4" x2="4" y1="10" y2="3" />
+                    <line x1="12" x2="12" y1="21" y2="12" />
+                    <line x1="12" x2="12" y1="8" y2="3" />
+                    <line x1="20" x2="20" y1="21" y2="16" />
+                    <line x1="20" x2="20" y1="12" y2="3" />
+                    <line x1="2" x2="6" y1="14" y2="14" />
+                    <line x1="10" x2="14" y1="8" y2="8" />
+                    <line x1="18" x2="22" y1="16" y2="16" />
+                  </svg>
+                  <span>Atur Angka Manual</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -1719,7 +1934,7 @@ function CreateBill() {
           </div>
         )}
 
-        {menuItems.length > 0 && (
+        {menuItems.length > 0 && unassignedMenus.length === 0 && (
           <div className="live-grand-total-strip">
             <div className="live-strip-breakdown tabular-nums">
               <span>
@@ -1827,7 +2042,9 @@ function CreateBill() {
                 <span>
                   {isMenuItemsValid
                     ? `Menu & pemesan lengkap (${menuItems.length} item)`
-                    : 'Tambah minimal 1 menu pesanan (Langkah 3)'}
+                    : menuItems.length > 0 && unassignedMenus.length > 0
+                      ? `Pilih pemesan untuk ${unassignedMenus.length} menu yang belum ada pemesan (Langkah 3)`
+                      : 'Tambah minimal 1 menu pesanan (Langkah 3)'}
                 </span>
               </li>
             </ul>
@@ -2148,6 +2365,17 @@ function CreateBill() {
               </div>
             )}
           </Card>
+        ) : members.length > 0 &&
+          menuItems.length > 0 &&
+          unassignedMenus.length > 0 ? (
+          <div className="live-result-warning-guide" role="alert">
+            <strong>Perhitungan Tagihan Ditahan:</strong> Terdapat{' '}
+            <strong>{unassignedMenus.length} menu</strong> yang belum memiliki
+            pemesan ({unassignedMenus.map((m) => m.name).join(', ')}). Pilih
+            minimal 1 pemesan baru pada <strong>Langkah 3</strong> atau hapus
+            menu tersebut agar total tagihan dapat dihitung tanpa membebankan
+            biaya secara diam-diam ke anggota lain.
+          </div>
         ) : (
           <div className="live-result-empty-guide" role="status">
             <strong>Ringkasan Pembayaran Otomatis:</strong> Setelah Anda
