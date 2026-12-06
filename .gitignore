@@ -29,7 +29,9 @@ dist-ssr
 !.env.example
 
 # Assignment, reports, and scratch files
-docs/
+docs/*
+!docs/kolaborasi/
+!docs/kolaborasi/**
 scratch/
 scratch_test.*
 *.pdf

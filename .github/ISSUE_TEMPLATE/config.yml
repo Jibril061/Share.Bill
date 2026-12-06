@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Panduan Kolaborasi & Board Share.Bill
+    url: https://github.com/Jibril061/Share.Bill/blob/main/docs/kolaborasi/panduan-kolaborasi-dan-pr.md
+    about: Baca panduan pembuatan tiket, alur PR, dan aturan review tim QWERTY sebelum membuat issue.

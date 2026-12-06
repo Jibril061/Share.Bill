@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (reproducible)
+        run: npm ci
+
+      - name: Lint with ESLint
+        run: npm run lint
+
+      - name: Check formatting on PR changed files
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP_LIST=$(mktemp)
+          git diff -z --name-only --diff-filter=ACMR \
+            "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+            -- \
+            ':(glob)src/**/*.ts' \
+            ':(glob)src/**/*.tsx' \
+            ':(glob)src/**/*.css' \
+            ':(glob)tests/**/*.ts' \
+            'index.html' \
+            'public/offline.html' \
+            'public/manifest.json' > "$TMP_LIST"
+          mapfile -d '' -t CHANGED_FILES < "$TMP_LIST"
+          rm -f "$TMP_LIST"
+          if [ "${#CHANGED_FILES[@]}" -gt 0 ]; then
+            printf 'Checking Prettier formatting on changed files:\n'
+            printf ' - %s\n' "${CHANGED_FILES[@]}"
+            npx prettier --check "${CHANGED_FILES[@]}"
+          else
+            echo "No tracked source/test/PWA files changed in this PR."
+          fi
+
+      # Catatan: 7 file existing pada src/ + public/offline.html belum mengikuti .prettierrc (tercatat di Tiket Sprint 2 #1 dan #3).
+      # Pemeriksaan penuh dijalankan sebagai informasi agar tidak memblokir PR lain sebelum tiket #1 selesai.
+      - name: Full repository format check (advisory)
+        continue-on-error: true
+        run: npm run format:check
+
+      - name: Run lightweight unit tests
+        run: npm test
+
+      - name: Typecheck and build production bundle
+        run: npm run build

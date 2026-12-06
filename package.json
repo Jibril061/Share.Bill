@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" index.html public/offline.html public/manifest.json",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "preview": "vite preview"
   },
   "dependencies": {
