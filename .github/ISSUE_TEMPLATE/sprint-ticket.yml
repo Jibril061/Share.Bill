@@ -1,0 +1,81 @@
+name: Tiket Sprint Share.Bill
+description: Template tiket standar untuk board GitHub Projects (Backlog, To Do, In Progress, Review, Done)
+title: '[Tipe] Judul singkat dan spesifik'
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gunakan template ini untuk membuat tiket baru pada sprint Share.Bill.
+        Pastikan kolom **Assignee**, **Labels**, dan **Project (Share.Bill)** juga diisi pada panel kanan GitHub Issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Deskripsi
+      description: Jelaskan konteks masalah atau kebutuhan, ruang lingkup pekerjaan, serta bagian aplikasi yang terdampak.
+      placeholder: |
+        Contoh:
+        Halaman offline (`public/offline.html`) masih memakai warna tema hijau lama (#059669) yang belum selaras dengan identitas Deep Navy dan Electric Blue Share.Bill.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Kriteria Penerimaan (Given-When-Then)
+      description: Tuliskan kondisi terukur kapan tiket dinyatakan selesai (minimal 1 skenario Given-When-Then).
+      placeholder: |
+        - Given pengguna membuka halaman fallback offline,
+          When halaman selesai dimuat,
+          Then warna header, tombol utama, dan tipografi mengikuti palet Deep Navy (#162437) dan Electric Blue (#0265DC).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: suggested_label
+    attributes:
+      label: Kategori / Label yang Disarankan
+      description: Pilih kategori utama tiket (sesuaikan dengan label pada panel kanan Issue).
+      options:
+        - enhancement
+        - bug
+        - ci
+        - test
+        - ui
+        - docs
+        - qa
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioritas
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependensi
+      description: Tuliskan nomor issue lain yang harus selesai lebih dulu, atau isi "Tidak ada".
+      placeholder: 'Contoh: Tidak ada / Bergantung pada #1'
+      value: 'Tidak ada'
+
+  - type: input
+    id: due_date
+    attributes:
+      label: Due Date
+      description: Target tanggal selesai dengan format YYYY-MM-DD (isi "[Perlu dikonfirmasi tim]" jika belum ditetapkan).
+      placeholder: 'YYYY-MM-DD atau [Perlu dikonfirmasi tim]'
+
+  - type: input
+    id: assignee_note
+    attributes:
+      label: Catatan Assignee
+      description: Isi kolom Assignee pada sidebar kanan GitHub. Anda juga dapat menuliskan nama PIC di sini jika diperlukan.
+      placeholder: '@username-github atau [Perlu dikonfirmasi tim]'
