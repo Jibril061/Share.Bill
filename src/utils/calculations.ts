@@ -143,6 +143,67 @@ export interface ValidationIssue {
   message: string
 }
 
+export interface ChargeValidationErrors {
+  taxError: string | null
+  serviceError: string | null
+  discountError: string | null
+  hasError: boolean
+}
+
+/**
+ * Memvalidasi satu kolom biaya tambahan (pajak %, layanan %, atau diskon Rp/%).
+ * String kosong dianggap belum diisi (bernilai 0 saat dinormalisasi).
+ */
+export function getChargeFieldError(
+  rawValue: string | number | undefined,
+  label: string,
+  isPercent: boolean,
+): string | null {
+  if (rawValue === undefined) return null
+  if (typeof rawValue === 'string' && rawValue.trim() === '') return null
+
+  const parsed = typeof rawValue === 'number' ? rawValue : Number(rawValue)
+  if (!Number.isFinite(parsed)) {
+    return `${label} harus berupa angka yang valid.`
+  }
+  if (parsed < 0) {
+    return `${label} tidak boleh bernilai negatif.`
+  }
+  if (isPercent && parsed > 100) {
+    return `${label} maksimal 100%.`
+  }
+  return null
+}
+
+/**
+ * Memvalidasi seluruh input biaya tambahan secara konsisten antara UI dan kalkulasi.
+ */
+export function validateChargesInput(charges?: {
+  taxPercent?: string | number
+  servicePercent?: string | number
+  discountType?: DiscountType
+  discountValue?: string | number
+}): ChargeValidationErrors {
+  const discountIsPercent = charges?.discountType === 'percent'
+  const taxError = getChargeFieldError(charges?.taxPercent, 'Pajak', true)
+  const serviceError = getChargeFieldError(
+    charges?.servicePercent,
+    'Biaya layanan',
+    true,
+  )
+  const discountError = getChargeFieldError(
+    charges?.discountValue,
+    'Diskon',
+    discountIsPercent,
+  )
+  return {
+    taxError,
+    serviceError,
+    discountError,
+    hasError: Boolean(taxError || serviceError || discountError),
+  }
+}
+
 export function validateBillInput(params: CalculateBillParams): ValidationIssue[] {
   const issues: ValidationIssue[] = []
 
@@ -194,6 +255,17 @@ export function validateBillInput(params: CalculateBillParams): ValidationIssue[
     }
   }
 
+  const chargeErrors = validateChargesInput(params.charges)
+  if (chargeErrors.taxError) {
+    issues.push({ field: 'charges', message: chargeErrors.taxError })
+  }
+  if (chargeErrors.serviceError) {
+    issues.push({ field: 'charges', message: chargeErrors.serviceError })
+  }
+  if (chargeErrors.discountError) {
+    issues.push({ field: 'charges', message: chargeErrors.discountError })
+  }
+
   return issues
 }
 
@@ -203,18 +275,29 @@ export function validateBillInput(params: CalculateBillParams): ValidationIssue[
  * - Mendukung Pajak (PB1 %), Biaya Layanan (%), serta Diskon (Nominal Rp / %).
  * - Mengalokasikan pajak, layanan, dan diskon secara proporsional terhadap konsumsi tiap anggota.
  * - Menjamin selisih Rp0 antara penjumlahan tagihan individu dan total tagihan akhir.
+ * - Menolak input biaya tambahan yang tidak valid secara eksplisit (tanpa clamp diam-diam).
  */
 export function calculateBillBreakdown(
   params: CalculateBillParams,
 ): CalculationResult {
+  const chargeErrors = validateChargesInput(params.charges)
+  if (chargeErrors.hasError) {
+    const firstError =
+      chargeErrors.taxError ||
+      chargeErrors.serviceError ||
+      chargeErrors.discountError ||
+      'Input pajak, biaya layanan, atau diskon tidak valid.'
+    throw new Error(firstError)
+  }
+
   const cleanMembers = params.members.map((m) => m.trim()).filter(Boolean)
   const memberSet = new Set(cleanMembers)
 
-  const taxPercent = Math.max(0, Number(params.charges?.taxPercent) || 0)
-  const servicePercent = Math.max(0, Number(params.charges?.servicePercent) || 0)
+  const taxPercent = Number(params.charges?.taxPercent) || 0
+  const servicePercent = Number(params.charges?.servicePercent) || 0
   const discountType: DiscountType =
     params.charges?.discountType === 'percent' ? 'percent' : 'nominal'
-  const rawDiscountVal = Math.max(0, Number(params.charges?.discountValue) || 0)
+  const rawDiscountVal = Number(params.charges?.discountValue) || 0
 
   // Map untuk menampung item tiap anggota
   const memberItemsMap = new Map<string, MemberItemShare[]>()

@@ -265,6 +265,12 @@
   border: 1px solid var(--color-brand-200);
 }
 
+.badge-error {
+  color: var(--color-red-700);
+  background-color: var(--color-red-50);
+  border: 1px solid var(--color-red-200);
+}
+
 .badge-verified-zero {
   display: inline-flex;
   align-items: center;
@@ -1660,6 +1666,10 @@
 }
 
 .charge-quick-btn.is-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background-color: #ffffff;
   border-color: var(--color-brand-700);
   color: var(--color-brand-700);
