@@ -43,7 +43,11 @@ function loadInitialDraft(): Partial<DraftData> {
     const savedRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
     if (!savedRaw) return {}
     const parsed: unknown = JSON.parse(savedRaw)
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
       return {}
     }
 
@@ -148,15 +152,9 @@ function CreateBill() {
   const [initialDraft] = useState<Partial<DraftData>>(() => loadInitialDraft())
 
   // 1. Informasi Sesi Tagihan
-  const [billName, setBillName] = useState(
-    () => initialDraft.billName ?? '',
-  )
-  const [billDate, setBillDate] = useState(
-    () => initialDraft.billDate ?? '',
-  )
-  const [billNote, setBillNote] = useState(
-    () => initialDraft.billNote ?? '',
-  )
+  const [billName, setBillName] = useState(() => initialDraft.billName ?? '')
+  const [billDate, setBillDate] = useState(() => initialDraft.billDate ?? '')
+  const [billNote, setBillNote] = useState(() => initialDraft.billNote ?? '')
   const [showOptionalSessionDetails, setShowOptionalSessionDetails] = useState(
     () => Boolean(initialDraft.billDate || initialDraft.billNote),
   )
@@ -209,8 +207,8 @@ function CreateBill() {
   const [showCustomCharges, setShowCustomCharges] = useState(() =>
     Boolean(
       (initialDraft.taxPercent && initialDraft.taxPercent !== '0') ||
-        (initialDraft.servicePercent && initialDraft.servicePercent !== '0') ||
-        (initialDraft.discountValue && initialDraft.discountValue !== '0'),
+      (initialDraft.servicePercent && initialDraft.servicePercent !== '0') ||
+      (initialDraft.discountValue && initialDraft.discountValue !== '0'),
     ),
   )
 
@@ -265,8 +263,7 @@ function CreateBill() {
   // H2: Status Kesiapan Hitung Tagihan
   const isBillNameValid = billName.trim().length > 0
   const isMembersValid = members.length >= 1
-  const isMenuItemsValid =
-    menuItems.length >= 1 && unassignedMenus.length === 0
+  const isMenuItemsValid = menuItems.length >= 1 && unassignedMenus.length === 0
   const isReadyToCalculate =
     isBillNameValid && isMembersValid && isMenuItemsValid
   const metCount =
@@ -497,8 +494,7 @@ function CreateBill() {
 
     const isDuplicate = members.some(
       (m) =>
-        m.toLowerCase() === trimmed.toLowerCase() &&
-        m !== editingMemberOldName,
+        m.toLowerCase() === trimmed.toLowerCase() && m !== editingMemberOldName,
     )
     if (isDuplicate) {
       setMemberError(`Anggota dengan nama "${trimmed}" sudah ada.`)
@@ -663,9 +659,7 @@ function CreateBill() {
     setMenuItems((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item
-        const current = item.assignedMembers.filter((m) =>
-          members.includes(m),
-        )
+        const current = item.assignedMembers.filter((m) => members.includes(m))
         const exists = current.includes(memberName)
         // Cegah 0 pemesan; minimal 1 pemesan harus tetap terpilih
         if (exists && current.length <= 1) {
@@ -848,9 +842,9 @@ function CreateBill() {
     if (isVariantB) {
       const hasData = Boolean(
         billName.trim() ||
-          billNote.trim() ||
-          members.length > 0 ||
-          menuItems.length > 0,
+        billNote.trim() ||
+        members.length > 0 ||
+        menuItems.length > 0,
       )
       if (hasData) {
         lastResetTriggerRef.current =
@@ -962,8 +956,7 @@ function CreateBill() {
     (parseFloat(discountValue) || 0) > 0
 
   const vParam = searchParams.get('v')?.toLowerCase()
-  const backHref =
-    vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
+  const backHref = vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
 
   return (
     <main id="main-content" className="create-bill-page" ref={formTopRef}>
@@ -1266,8 +1259,8 @@ function CreateBill() {
         {members.length === 0 ? (
           <div className="empty-state" role="status">
             <strong>Belum ada anggota yang ditambahkan.</strong> Ketik nama
-            teman pada kolom di atas lalu tekan <strong>Enter</strong> atau
-            klik tombol <strong>+ Tambah Anggota</strong>.
+            teman pada kolom di atas lalu tekan <strong>Enter</strong> atau klik
+            tombol <strong>+ Tambah Anggota</strong>.
           </div>
         ) : (
           <>
@@ -1944,7 +1937,8 @@ function CreateBill() {
                 </p>
               ) : (
                 <span className="charge-helper tabular-nums">
-                  Tambahan Layanan: +{formatRupiah(livePreviewCalc.serviceAmount)}
+                  Tambahan Layanan: +
+                  {formatRupiah(livePreviewCalc.serviceAmount)}
                 </span>
               )}
             </div>
@@ -2012,7 +2006,8 @@ function CreateBill() {
                 </p>
               ) : (
                 <span className="charge-helper tabular-nums">
-                  Potongan Diskon: -{formatRupiah(livePreviewCalc.discountAmount)}
+                  Potongan Diskon: -
+                  {formatRupiah(livePreviewCalc.discountAmount)}
                 </span>
               )}
             </div>
@@ -2299,10 +2294,7 @@ function CreateBill() {
                     <div className="person-total-box tabular-nums">
                       <span className="person-total-label">Harus Dibayar</span>
                       <strong className="person-total-amount">
-                        <AnimatedRupiah
-                          value={m.finalTotal}
-                          durationMs={220}
-                        />
+                        <AnimatedRupiah value={m.finalTotal} durationMs={220} />
                       </strong>
                     </div>
                   </div>

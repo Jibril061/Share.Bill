@@ -1,7 +1,8 @@
 :root {
   /* Typography */
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-sans:
+    'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
 
   /* Surface & Canvas Palette */
   --bg-canvas: #f1f5f9;
@@ -67,11 +68,13 @@
 
   /* Layered Elevation Shadows */
   --shadow-xs: 0 1px 2px rgba(22, 36, 55, 0.05);
-  --shadow-sm: 0 1px 2px rgba(22, 36, 55, 0.04),
-    0 4px 12px -2px rgba(22, 36, 55, 0.06);
-  --shadow-md: 0 4px 8px -2px rgba(22, 36, 55, 0.06),
+  --shadow-sm:
+    0 1px 2px rgba(22, 36, 55, 0.04), 0 4px 12px -2px rgba(22, 36, 55, 0.06);
+  --shadow-md:
+    0 4px 8px -2px rgba(22, 36, 55, 0.06),
     0 12px 24px -6px rgba(22, 36, 55, 0.08);
-  --shadow-lg: 0 14px 28px -6px rgba(15, 23, 42, 0.22),
+  --shadow-lg:
+    0 14px 28px -6px rgba(15, 23, 42, 0.22),
     0 6px 12px -4px rgba(15, 23, 42, 0.1);
 
   /* Motion Tokens (MOTION 2: purposeful feedback & short entrances) */
