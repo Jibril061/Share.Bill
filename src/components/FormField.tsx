@@ -1,7 +1,6 @@
 import React, { forwardRef, useId } from 'react'
 
-export interface FormFieldProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   id?: string
   label: string
   helperText?: string

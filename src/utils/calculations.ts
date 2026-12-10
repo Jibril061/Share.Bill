@@ -90,7 +90,9 @@ export function allocateByLargestRemainder(
   }
 
   // Skala nilai eksak agar totalnya sama dengan roundedTarget
-  const scaled = exactValues.map((v) => (Math.max(0, v) / sumExact) * roundedTarget)
+  const scaled = exactValues.map(
+    (v) => (Math.max(0, v) / sumExact) * roundedTarget,
+  )
   const floors = scaled.map((v) => Math.floor(v + 1e-9))
   const currentSum = floors.reduce((a, b) => a + b, 0)
   const remainderCount = Math.round(roundedTarget - currentSum)
@@ -143,7 +145,9 @@ export interface ValidationIssue {
   message: string
 }
 
-export function validateBillInput(params: CalculateBillParams): ValidationIssue[] {
+export function validateBillInput(
+  params: CalculateBillParams,
+): ValidationIssue[] {
   const issues: ValidationIssue[] = []
 
   if (!params.billName || !params.billName.trim()) {
@@ -156,14 +160,16 @@ export function validateBillInput(params: CalculateBillParams): ValidationIssue[
   if (!params.members || params.members.length === 0) {
     issues.push({
       field: 'members',
-      message: 'Tambahkan minimal 1 anggota untuk menghitung pembagian tagihan.',
+      message:
+        'Tambahkan minimal 1 anggota untuk menghitung pembagian tagihan.',
     })
   }
 
   if (!params.menuItems || params.menuItems.length === 0) {
     issues.push({
       field: 'menuItems',
-      message: 'Tambahkan minimal 1 menu pesanan untuk menghitung total tagihan.',
+      message:
+        'Tambahkan minimal 1 menu pesanan untuk menghitung total tagihan.',
     })
   } else {
     for (const item of params.menuItems) {
@@ -211,7 +217,10 @@ export function calculateBillBreakdown(
   const memberSet = new Set(cleanMembers)
 
   const taxPercent = Math.max(0, Number(params.charges?.taxPercent) || 0)
-  const servicePercent = Math.max(0, Number(params.charges?.servicePercent) || 0)
+  const servicePercent = Math.max(
+    0,
+    Number(params.charges?.servicePercent) || 0,
+  )
   const discountType: DiscountType =
     params.charges?.discountType === 'percent' ? 'percent' : 'nominal'
   const rawDiscountVal = Math.max(0, Number(params.charges?.discountValue) || 0)
@@ -303,8 +312,7 @@ export function calculateBillBreakdown(
   const memberBreakdowns: MemberBreakdown[] = cleanMembers.map(
     (memberName, idx) => {
       const exactSub = exactSubtotals[idx]
-      const proportionRatio =
-        subtotalAmount > 0 ? exactSub / subtotalAmount : 0
+      const proportionRatio = subtotalAmount > 0 ? exactSub / subtotalAmount : 0
       const items = memberItemsMap.get(memberName) || []
       const sub = roundedSubtotals[idx]
       const disc = roundedDiscounts[idx]
@@ -386,15 +394,19 @@ export function formatShareableSummaryText(result: CalculationResult): string {
       lines.push(`   • (Tidak memesan item)`)
     } else {
       for (const it of m.items) {
-        const shareLabel = it.isShared ? ` (Patungan 1/${it.sharedWithCount})` : ''
+        const shareLabel = it.isShared
+          ? ` (Patungan 1/${it.sharedWithCount})`
+          : ''
         lines.push(
           `   • ${it.itemName}${shareLabel}: ${formatRupiah(it.roundedShare)}`,
         )
       }
       const extras: string[] = []
       if (m.taxShare > 0) extras.push(`Pajak +${formatRupiah(m.taxShare)}`)
-      if (m.serviceShare > 0) extras.push(`Layanan +${formatRupiah(m.serviceShare)}`)
-      if (m.discountShare > 0) extras.push(`Diskon -${formatRupiah(m.discountShare)}`)
+      if (m.serviceShare > 0)
+        extras.push(`Layanan +${formatRupiah(m.serviceShare)}`)
+      if (m.discountShare > 0)
+        extras.push(`Diskon -${formatRupiah(m.discountShare)}`)
       if (m.roundingAdjustment !== 0) {
         const sign = m.roundingAdjustment > 0 ? '+' : ''
         extras.push(`Pembulatan ${sign}${formatRupiah(m.roundingAdjustment)}`)
@@ -420,9 +432,7 @@ export function formatShareableSummaryText(result: CalculationResult): string {
   if (result.discountAmount > 0) {
     const discLabel =
       result.discountType === 'percent' ? ` (${result.discountInput}%)` : ''
-    lines.push(
-      `Diskon${discLabel}: -${formatRupiah(result.discountAmount)}`,
-    )
+    lines.push(`Diskon${discLabel}: -${formatRupiah(result.discountAmount)}`)
   }
   lines.push(`💰 *TOTAL TAGIHAN: ${formatRupiah(result.totalAmount)}*`)
   lines.push(`✅ _Terverifikasi akurat (Selisih Rp0) via Share.Bill_`)

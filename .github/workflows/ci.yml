@@ -58,10 +58,7 @@ jobs:
             echo "No tracked source/test/PWA files changed in this PR."
           fi
 
-      # Catatan: 7 file existing pada src/ + public/offline.html belum mengikuti .prettierrc (tercatat di Tiket Sprint 2 #1 dan #3).
-      # Pemeriksaan penuh dijalankan sebagai informasi agar tidak memblokir PR lain sebelum tiket #1 selesai.
-      - name: Full repository format check (advisory)
-        continue-on-error: true
+      - name: Full repository format check
         run: npm run format:check
 
       - name: Run lightweight unit tests

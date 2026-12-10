@@ -4,8 +4,7 @@ function Header() {
   const [searchParams] = useSearchParams()
   const vParam = searchParams.get('v')?.toLowerCase()
 
-  const homeHref =
-    vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
+  const homeHref = vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
   const createBillHref =
     vParam === 'a'
       ? '/create-bill?v=a'

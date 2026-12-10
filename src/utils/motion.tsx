@@ -2,7 +2,10 @@ import { useEffect, useState, useRef } from 'react'
 import { formatRupiah } from './calculations'
 
 function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
     return false
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -101,7 +104,11 @@ export function AnimatedRupiah({
     }
   }, [value, durationMs, delayMs])
 
-  const classes = ['animated-rupiah', isUpdating ? 'is-updating' : '', className]
+  const classes = [
+    'animated-rupiah',
+    isUpdating ? 'is-updating' : '',
+    className,
+  ]
     .filter(Boolean)
     .join(' ')
 

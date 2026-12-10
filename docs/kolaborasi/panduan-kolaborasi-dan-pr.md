@@ -6,7 +6,7 @@ Dokumen ini merupakan panduan resmi kolaborasi tim **Kelompok QWERTY** untuk mat
 
 ## Bagian A (Tugas 10a): Setup Board GitHub Projects & Template Tiket
 
-> **Status saat ini:** Template tiket sudah disiapkan di repository pada [.github/ISSUE_TEMPLATE/sprint-ticket.yml](../../.github/ISSUE_TEMPLATE/sprint-ticket.yml). Board **GitHub Projects** harus dibuat melalui antarmuka web GitHub oleh pemilik repository dan **belum dibuat otomatis** oleh perubahan lokal ini.
+> **Status aktual (9 Desember 2026):** Template tiket sudah tersedia pada [.github/ISSUE_TEMPLATE/sprint-ticket.yml](../../.github/ISSUE_TEMPLATE/sprint-ticket.yml), dan papan **Share.Bill Sprint 2 Board** (`#1`, `PUBLIC`, ID `PVT_kwHOCw4Ih84Bu6op`) telah aktif dan tertaut ke repository di https://github.com/users/Jibril061/projects/1 dengan 5 kolom (`Backlog`, `To Do`, `In Progress`, `Review`, `Done`) serta *custom field* `Priority` dan `Due Date`.
 
 ### 1. Langkah Pembuatan GitHub Projects (UI GitHub)
 1. Buka repository `https://github.com/Jibril061/Share.Bill`.
@@ -39,13 +39,14 @@ Saat membuat Issue baru di tab **Issues -> New issue**, pilih **Tiket Sprint Sha
 
 ## Bagian B (Tugas 10c): Panduan Pull Request & Review Tim
 
-### 1. Audit Riwayat Kolaborasi Saat Ini
-Berdasarkan audit Git history (`git log --all` pada tanggal 6 Desember 2026):
-- Terdapat **13 commit** pada branch `main` (dari `039879b` pada 2026-10-11 hingga `b8dc088` pada 2026-12-04).
-- Terdapat **0 merge commit** dan **0 Pull Request** yang telah direview serta di-merge; seluruh commit terdahulu dilakukan langsung ke `main`.
-- Oleh karena itu, **belum ada PR contoh yang memenuhi syarat review kolaboratif** pada riwayat repository saat ini. Commit langsung ke `main` tidak dihitung sebagai PR.
+### 1. Audit Riwayat Kolaborasi Aktual (Diperiksa 9 Desember 2026)
+Berdasarkan audit Git history (`git log --all`) dan GitHub REST/CLI API:
+- Commit terdahulu hingga `b8dc088` (4 Desember 2026) dan `918238f` (6 Desember 2026) terintegrasi ke `main`, diikuti penerapan workflow Issue, PR, dan CI.
+- **PR #2** (`feat/3-align-offline-theme -> main`, squash-merge `940e161` pada `2026-12-06T17:39:49Z`) telah di-merge dan menutup **Issue #1** melalui **AI-Assisted Code Review** (`0` formal human approval pada API GitHub).
+- **PR #9** (`fix/sprint2-validation -> main`, dibuka `@marchelmlg548-tech` pada `2026-12-08`, 3 commit `fa9b52c`, `ded8388`, `cf485ba`) berstatus **OPEN** dengan `@Jibril061` tercatat sebagai *requested reviewer* dan pemeriksaan CI `#48107167183` berstatus `Success`.
+- Secara internal kelompok, peninjauan rekan tim sudah dijalankan (**Reviewed by the QWERTY Team**), namun persetujuan formal (*Approve*) pada antarmuka GitHub tetap dipisahkan pencatatannya sampai reviewer resmi menekannya di GitHub.
 
-> **Catatan konfigurasi Git:** Pada riwayat commit tercatat 2 commit (`359dcdc` dan `c0e02e6`) dengan nama author `--list`. Setiap anggota tim wajib memastikan `git config user.name` dan `git config user.email` terisi nama lengkap dan email akun GitHub masing-masing sebelum melakukan commit.
+> **Catatan konfigurasi Git:** Pada riwayat commit tercatat 3 commit (`359dcdc`, `c0e02e6`, dan `610ed16`) dengan nama author `--list`. Setiap anggota tim wajib memastikan `git config user.name` dan `git config user.email` terisi nama lengkap dan email akun GitHub masing-masing sebelum melakukan commit.
 
 ### 2. Ukuran PR yang Disarankan
 - **1 tiket = 1 Pull Request.** Hindari menggabungkan beberapa fitur atau perbaikan yang tidak saling berkaitan ke dalam satu PR.
@@ -96,8 +97,8 @@ Reviewer (rekan anggota kelompok QWERTY selain pembuat PR) memeriksa:
 6. Tunggu status check CI selesai (hijau) dan minta minimal 1 rekan tim melakukan **Review -> Approve** (atau komentar perbaikan jika perlu revisi).
 7. Setelah disetujui dan CI hijau, lakukan **Squash and merge** (atau **Merge pull request**), lalu hapus branch fitur dan pastikan Issue berpindah ke kolom **Done**.
 
-### 7. Langkah Membuat PR Contoh Pertama (Untuk Memenuhi 10c & 10e)
-Karena belum ada PR yang pernah di-merge di repository, kelompok QWERTY disarankan segera mengeksekusi **Tiket #3** (*Penyelarasan Tema Deep Navy & Aksesibilitas pada `public/offline.html` dan `manifest.json`*) sebagai PR contoh pertama menggunakan alur 7 langkah di atas. Perubahan ini kecil, aman, terlihat hasilnya secara visual, dan tidak berisiko merusak logika kalkulator.
+### 7. Status PR Contoh Pertama & PR Lanjutan (10c & 10e)
+**Tiket #3** (*Penyelarasan Tema Deep Navy & Aksesibilitas pada `public/offline.html` dan `manifest.json`*) telah dieksekusi sebagai PR contoh pertama melalui **PR #2** (`feat/3-align-offline-theme -> main`, squash-merge `940e161`, menutup **Issue #1** melalui AI-Assisted Code Review). Untuk iterasi berikutnya, **PR #9** (`fix/sprint2-validation -> main`, dibuka `@marchelmlg548-tech`) sedang berstatus **OPEN** dengan `@Jibril061` sebagai *requested reviewer* menunggu persetujuan formal di GitHub (sementara secara internal tim sudah menjalankan peninjauan: **Reviewed by the QWERTY Team**).
 
 ---
 
@@ -108,11 +109,11 @@ Workflow berjalan otomatis setiap ada **Pull Request ke `main`** dan **push ke `
 1. **Reproducible install:** `npm ci` (mengunci versi dependency sesuai `package-lock.json`).
 2. **Linting (blocking):** `npm run lint` (`eslint .`).
 3. **Format check pada file PR yang berubah (blocking saat PR):** memeriksa `src/**/*.ts`, `src/**/*.tsx`, `src/**/*.css`, `tests/**/*.ts`, `index.html`, `public/offline.html`, dan `public/manifest.json` yang ditambah/diubah pada PR memakai `git diff -z` dan `npx prettier --check` (aman terhadap spasi pada nama file) agar setiap perubahan baru tetap konsisten.
-4. **Full repository format check (advisory sementara):** `npm run format:check` dijalankan dengan `continue-on-error: true`. Alasan: audit menunjukkan terdapat 7 file `src/` lama + `public/offline.html` yang belum sesuai `.prettierrc`; menjadikannya advisory mencegah PR lain gagal karena file lama yang tidak disentuh. Setelah Tiket #1 dan #3 selesai, `continue-on-error: true` dapat dihapus agar menjadi blocking penuh.
+4. **Full repository format check:** Pada remote `main` (`940e161`), langkah ini sempat disetel advisory (`continue-on-error: true`) karena 7 file `src/` lama belum sesuai `.prettierrc`. Pada salinan lokal saat ini, 7 file tersebut telah diformat secara terkontrol tanpa mengubah logika, `.gitattributes` (`* text=auto eol=lf`) ditambahkan untuk konsistensi LF Windows/Linux, dan `continue-on-error: true` dihapus di `.github/workflows/ci.yml` sehingga `npm run format:check` bersifat blocking penuh secara lokal (siap di-commit/PR setelah PR `#9` selesai).
 5. **Unit test ringan (blocking):** `npm test` menjalankan `node --test "tests/**/*.test.ts"` menggunakan test runner bawaan Node.js v24 tanpa menambah dependency baru. Catatan: `tsconfig.node.json` menyertakan folder `tests` untuk pengecekan tipe modul non-DOM.
 6. **Typecheck & build (blocking):** `npm run build` (`tsc -b && vite build`).
 
-> **Catatan jujur:** Workflow `.github/workflows/ci.yml` belum pernah dieksekusi di server GitHub Actions sampai file ini di-push dan diuji pada Pull Request nyata di GitHub.
+> **Status Eksekusi Aktual (9 Desember 2026):** Workflow `.github/workflows/ci.yml` telah berjalan nyata pada GitHub Actions, mencakup Run `#47672872197` (`push`), `#47675840879` (`PR #2`), `#47680474961` (`merge PR #2`), serta PR `#9` (`#48089508052` gagal di gate Prettier PR dan `#48107167183` lulus `Success`). Branch Protection pada `main` juga aktif (`protected: true`, wajib check `verify` dengan `strict: true`).
 
 ### 2. Mengaktifkan Branch Protection di GitHub (Tindakan Manual)
 Agar CI benar-benar mencegah merge ketika pemeriksaan gagal, pemilik repository perlu mengaktifkan **Branch Protection Rule** di UI GitHub:
