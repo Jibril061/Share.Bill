@@ -11,6 +11,7 @@ import {
   formatRupiah,
   calculateBillBreakdown,
   formatShareableSummaryText,
+  validateChargesInput,
 } from '../utils/calculations'
 import { AnimatedRupiah } from '../utils/motion'
 
@@ -37,7 +38,38 @@ interface DraftData {
   discountValue: string
 }
 
-function loadInitialDraft(): Partial<DraftData> {
+interface LoadedDraftResult extends Partial<DraftData> {
+  hasCorruptedCharges?: boolean
+}
+
+function sanitizeDraftCharge(raw: unknown): {
+  value: string
+  wasCorrupted: boolean
+} {
+  if (raw === undefined || raw === null) {
+    return { value: '0', wasCorrupted: false }
+  }
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw)) {
+      return { value: '0', wasCorrupted: true }
+    }
+    return { value: String(raw), wasCorrupted: false }
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (trimmed === '') {
+      return { value: '0', wasCorrupted: false }
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) {
+      return { value: '0', wasCorrupted: true }
+    }
+    return { value: trimmed, wasCorrupted: false }
+  }
+  return { value: '0', wasCorrupted: true }
+}
+
+function loadInitialDraft(): LoadedDraftResult {
   if (typeof window === 'undefined') return {}
   try {
     const savedRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY)
@@ -112,19 +144,25 @@ function loadInitialDraft(): Partial<DraftData> {
       })
     }
 
+    const parsedTax = sanitizeDraftCharge(record.taxPercent)
+    const parsedService = sanitizeDraftCharge(record.servicePercent)
+    const parsedDiscount = sanitizeDraftCharge(record.discountValue)
+    const hasCorruptedCharges =
+      parsedTax.wasCorrupted ||
+      parsedService.wasCorrupted ||
+      parsedDiscount.wasCorrupted
+
     return {
       billName: typeof record.billName === 'string' ? record.billName : '',
       billDate: typeof record.billDate === 'string' ? record.billDate : '',
       billNote: typeof record.billNote === 'string' ? record.billNote : '',
       members: cleanMembers,
       menuItems: cleanMenuItems,
-      taxPercent:
-        typeof record.taxPercent === 'string' ? record.taxPercent : '0',
-      servicePercent:
-        typeof record.servicePercent === 'string' ? record.servicePercent : '0',
+      taxPercent: parsedTax.value,
+      servicePercent: parsedService.value,
       discountType: record.discountType === 'percent' ? 'percent' : 'nominal',
-      discountValue:
-        typeof record.discountValue === 'string' ? record.discountValue : '0',
+      discountValue: parsedDiscount.value,
+      hasCorruptedCharges,
     }
   } catch {
     // Abaikan jika sessionStorage tidak tersedia atau JSON rusak
@@ -144,12 +182,15 @@ function CreateBill() {
   const memberInputRef = useRef<HTMLInputElement | null>(null)
   const itemNameInputRef = useRef<HTMLInputElement | null>(null)
   const itemPriceInputRef = useRef<HTMLInputElement | null>(null)
+  const taxInputRef = useRef<HTMLInputElement | null>(null)
+  const serviceInputRef = useRef<HTMLInputElement | null>(null)
+  const discountInputRef = useRef<HTMLInputElement | null>(null)
   const resultSectionRef = useRef<HTMLDivElement | null>(null)
   const formTopRef = useRef<HTMLDivElement | null>(null)
   const resetModalRef = useRef<HTMLDivElement | null>(null)
   const lastResetTriggerRef = useRef<HTMLElement | null>(null)
 
-  const [initialDraft] = useState<Partial<DraftData>>(() => loadInitialDraft())
+  const [initialDraft] = useState<LoadedDraftResult>(() => loadInitialDraft())
 
   // 1. Informasi Sesi Tagihan
   const [billName, setBillName] = useState(() => initialDraft.billName ?? '')
@@ -214,6 +255,12 @@ function CreateBill() {
 
   // 5. Hasil Perhitungan & Feedback Interaksi
   const [calcNotice, setCalcNotice] = useState<string | null>(null)
+  const [draftChargeWarning, setDraftChargeWarning] = useState<string | null>(
+    () =>
+      initialDraft.hasCorruptedCharges
+        ? 'Sebagian nilai pajak/layanan/diskon pada draft tidak valid dan telah direset aman ke 0.'
+        : null,
+  )
   const [showResetFeedback, setShowResetFeedback] = useState(false)
   const [copySuccess, setCopySuccess] = useState(false)
 
@@ -260,12 +307,30 @@ function CreateBill() {
     [menuItems, members],
   )
 
+  // Validasi Input Biaya Tambahan (Pajak, Layanan, Diskon) — satu sumber aturan
+  const {
+    taxError,
+    serviceError,
+    discountError,
+    hasError: hasChargeErrors,
+  } = useMemo(
+    () =>
+      validateChargesInput({
+        taxPercent,
+        servicePercent,
+        discountType,
+        discountValue,
+      }),
+    [taxPercent, servicePercent, discountType, discountValue],
+  )
+  const firstChargeError = taxError || serviceError || discountError
+
   // H2: Status Kesiapan Hitung Tagihan
   const isBillNameValid = billName.trim().length > 0
   const isMembersValid = members.length >= 1
   const isMenuItemsValid = menuItems.length >= 1 && unassignedMenus.length === 0
   const isReadyToCalculate =
-    isBillNameValid && isMembersValid && isMenuItemsValid
+    isBillNameValid && isMembersValid && isMenuItemsValid && !hasChargeErrors
   const metCount =
     (isBillNameValid ? 1 : 0) +
     (isMembersValid ? 1 : 0) +
@@ -280,34 +345,6 @@ function CreateBill() {
   // Validasi Nama Tagihan
   const billNameHasError = billNameTouched && billName.trim() === ''
 
-  // Validasi Input Biaya Tambahan (Pajak, Layanan, Diskon)
-  const getChargeError = (
-    rawValue: string,
-    label: string,
-    isPercent: boolean,
-  ): string | null => {
-    if (rawValue.trim() === '') return null
-    const parsed = Number(rawValue)
-    if (!Number.isFinite(parsed)) {
-      return `${label} harus berupa angka yang valid.`
-    }
-    if (parsed < 0) {
-      return `${label} tidak boleh bernilai negatif.`
-    }
-    if (isPercent && parsed > 100) {
-      return `${label} maksimal 100%.`
-    }
-    return null
-  }
-
-  const taxError = getChargeError(taxPercent, 'Pajak', true)
-  const serviceError = getChargeError(servicePercent, 'Biaya layanan', true)
-  const discountError = getChargeError(
-    discountValue,
-    'Diskon',
-    discountType === 'percent',
-  )
-
   // Pemesan aktif yang valid pada form tambah menu
   const activeNewAssignees = useMemo(
     () => selectedNewAssignees.filter((m) => members.includes(m)),
@@ -316,12 +353,13 @@ function CreateBill() {
   const isAllSelectedForNew =
     members.length > 0 && activeNewAssignees.length === members.length
 
-  // Perhitungan Otomatis & Real-Time ditahan bila ada menu tanpa pemesan (US-04 AC-3)
+  // Perhitungan Otomatis & Real-Time ditahan bila ada menu tanpa pemesan atau input biaya invalid
   const liveCalculationResult = useMemo<CalculationResult | null>(() => {
     if (
       members.length === 0 ||
       menuItems.length === 0 ||
-      unassignedMenus.length > 0
+      unassignedMenus.length > 0 ||
+      hasChargeErrors
     ) {
       return null
     }
@@ -346,6 +384,7 @@ function CreateBill() {
     members,
     menuItems,
     unassignedMenus.length,
+    hasChargeErrors,
     taxPercent,
     servicePercent,
     discountType,
@@ -728,6 +767,18 @@ function CreateBill() {
       return
     }
 
+    if (hasChargeErrors) {
+      setShowCustomCharges(true)
+      setCalcNotice(
+        firstChargeError ||
+          'Perbaiki input pajak, biaya layanan, atau diskon yang tidak valid pada Langkah 4.',
+      )
+      if (taxError) taxInputRef.current?.focus()
+      else if (serviceError) serviceInputRef.current?.focus()
+      else if (discountError) discountInputRef.current?.focus()
+      return
+    }
+
     setCopySuccess(false)
 
     setTimeout(() => {
@@ -823,6 +874,7 @@ function CreateBill() {
     setDiscountValue('0')
     setShowCustomCharges(false)
     setCalcNotice(null)
+    setDraftChargeWarning(null)
     setShowResetModal(false)
     setShowResetFeedback(true)
     setCopySuccess(false)
@@ -925,35 +977,80 @@ function CreateBill() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [showResetModal])
 
-  // Live preview perhitungan biaya tambahan di bagian 4
-  const livePreviewCalc = useMemo(
+  // Cegah perubahan nilai <input type="number"> akibat scroll roda mouse tanpa memindahkan fokus
+  useEffect(() => {
+    const handleWheelOnNumberInput = (e: WheelEvent) => {
+      const active = document.activeElement
+      if (
+        active instanceof HTMLInputElement &&
+        active.type === 'number' &&
+        e.target instanceof Node &&
+        (e.target === active || active.contains(e.target))
+      ) {
+        e.preventDefault()
+        const scale =
+          e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1
+        window.scrollBy({
+          left: e.deltaX * scale,
+          top: e.deltaY * scale,
+          behavior: 'auto',
+        })
+      }
+    }
+    document.addEventListener('wheel', handleWheelOnNumberInput, {
+      passive: false,
+    })
+    return () => {
+      document.removeEventListener('wheel', handleWheelOnNumberInput)
+    }
+  }, [])
+
+  // Subtotal khusus Langkah 3 (independen dari validasi pajak/layanan/diskon)
+  const menuSubtotal = useMemo(
     () =>
-      calculateBillBreakdown({
-        billName: billName || 'Pratinjau',
-        members,
-        menuItems,
-        charges: {
-          taxPercent: parseFloat(taxPercent) || 0,
-          servicePercent: parseFloat(servicePercent) || 0,
-          discountType,
-          discountValue: parseFloat(discountValue) || 0,
-        },
-      }),
-    [
-      billName,
-      members,
-      menuItems,
-      taxPercent,
-      servicePercent,
-      discountType,
-      discountValue,
-    ],
+      menuItems.reduce((acc, item) => {
+        const hasValidAssignee = item.assignedMembers.some((m) =>
+          members.includes(m),
+        )
+        return hasValidAssignee
+          ? acc + Math.max(0, Math.round(item.price))
+          : acc
+      }, 0),
+    [menuItems, members],
   )
 
+  // Live preview perhitungan biaya tambahan di bagian 4 (null jika input biaya invalid)
+  const livePreviewCalc = useMemo<CalculationResult | null>(() => {
+    if (hasChargeErrors) return null
+    return calculateBillBreakdown({
+      billName: billName || 'Pratinjau',
+      members,
+      menuItems,
+      charges: {
+        taxPercent: parseFloat(taxPercent) || 0,
+        servicePercent: parseFloat(servicePercent) || 0,
+        discountType,
+        discountValue: parseFloat(discountValue) || 0,
+      },
+    })
+  }, [
+    billName,
+    members,
+    menuItems,
+    hasChargeErrors,
+    taxPercent,
+    servicePercent,
+    discountType,
+    discountValue,
+  ])
+
   const hasActiveCharges =
-    (parseFloat(taxPercent) || 0) > 0 ||
-    (parseFloat(servicePercent) || 0) > 0 ||
-    (parseFloat(discountValue) || 0) > 0
+    !hasChargeErrors &&
+    ((parseFloat(taxPercent) || 0) > 0 ||
+      (parseFloat(servicePercent) || 0) > 0 ||
+      (parseFloat(discountValue) || 0) > 0)
+  const chargesPanelVisible =
+    showCustomCharges || hasActiveCharges || hasChargeErrors
 
   const vParam = searchParams.get('v')?.toLowerCase()
   const backHref = vParam === 'a' ? '/?v=a' : vParam === 'b' ? '/?v=b' : '/'
@@ -1377,7 +1474,7 @@ function CreateBill() {
               label="Harga Menu (Rp)"
               type="number"
               min={0}
-              step={1000}
+              step="any"
               placeholder="Contoh: 25000"
               value={newItemPrice}
               onChange={(e) => {
@@ -1391,7 +1488,6 @@ function CreateBill() {
                   handleAddOrSaveMenuItem()
                 }
               }}
-              onWheel={(e) => e.currentTarget.blur()}
               labelSuffix={
                 showPricePreview ? (
                   <span className="inline-price-preview tabular-nums">
@@ -1745,7 +1841,7 @@ function CreateBill() {
                 <strong>
                   {unassignedMenus.length > 0
                     ? 'Menunggu pilihan pemesan'
-                    : formatRupiah(livePreviewCalc.subtotalAmount)}
+                    : formatRupiah(menuSubtotal)}
                 </strong>
               </span>
             </div>
@@ -1759,42 +1855,60 @@ function CreateBill() {
         title="Pajak, Service Charge & Diskon"
         subtitle="Nilai awal Rp0. Jika struk memiliki pajak atau diskon, pilih preset di bawah agar dibagi proporsional."
         headerAction={
-          <span className="badge-status badge-neutral">
-            {hasActiveCharges ? 'Aktif (Proporsional)' : 'Default: Rp0'}
+          <span
+            className={`badge-status ${hasChargeErrors ? 'badge-error' : 'badge-neutral'}`}
+          >
+            {hasChargeErrors
+              ? 'Input Tidak Valid'
+              : hasActiveCharges
+                ? 'Aktif (Proporsional)'
+                : 'Default: Rp0'}
           </span>
         }
       >
+        {draftChargeWarning && (
+          <div className="menu-unassigned-alert" role="status">
+            <span>{draftChargeWarning}</span>
+          </div>
+        )}
+
         {/* Quick Preset Bar untuk kemudahan tanpa perlu ketik manual */}
         <div className="charges-quick-bar">
           <span className="charges-quick-label">Pengaturan Cepat:</span>
           <div className="charges-quick-buttons">
             <button
               type="button"
-              className={`charge-quick-btn ${!hasActiveCharges ? 'is-active' : ''}`}
+              className={`charge-quick-btn ${!hasActiveCharges && !hasChargeErrors ? 'is-active' : ''}`}
               onClick={() => {
                 setTaxPercent('0')
                 setServicePercent('0')
                 setDiscountValue('0')
+                setDraftChargeWarning(null)
+                setCalcNotice(null)
               }}
             >
               Tanpa Pajak / Diskon (Rp0)
             </button>
             <button
               type="button"
-              className={`charge-quick-btn ${taxPercent === '10' && servicePercent === '0' ? 'is-active' : ''}`}
+              className={`charge-quick-btn ${!hasChargeErrors && taxPercent === '10' && servicePercent === '0' ? 'is-active' : ''}`}
               onClick={() => {
                 setTaxPercent('10')
                 setServicePercent('0')
+                setDraftChargeWarning(null)
+                setCalcNotice(null)
               }}
             >
               + Pajak PB1 10%
             </button>
             <button
               type="button"
-              className={`charge-quick-btn ${taxPercent === '10' && servicePercent === '5' ? 'is-active' : ''}`}
+              className={`charge-quick-btn ${!hasChargeErrors && taxPercent === '10' && servicePercent === '5' ? 'is-active' : ''}`}
               onClick={() => {
                 setTaxPercent('10')
                 setServicePercent('5')
+                setDraftChargeWarning(null)
+                setCalcNotice(null)
               }}
             >
               + PB1 10% &amp; Service 5%
@@ -1802,10 +1916,18 @@ function CreateBill() {
             <button
               type="button"
               className="charge-quick-btn is-outline"
-              onClick={() => setShowCustomCharges((prev) => !prev)}
-              aria-expanded={showCustomCharges}
+              onClick={() => {
+                if (chargesPanelVisible && hasChargeErrors) {
+                  setCalcNotice(
+                    `Perbaiki kesalahan biaya terlebih dahulu: ${firstChargeError}`,
+                  )
+                  return
+                }
+                setShowCustomCharges((prev) => !prev)
+              }}
+              aria-expanded={chargesPanelVisible}
             >
-              {showCustomCharges ? (
+              {chargesPanelVisible ? (
                 'Sembunyikan Kolom Manual'
               ) : (
                 <>
@@ -1838,7 +1960,7 @@ function CreateBill() {
           </div>
         </div>
 
-        {(showCustomCharges || hasActiveCharges) && (
+        {chargesPanelVisible && (
           <div className="charges-grid">
             {/* Pajak PB1 */}
             <div className={`charge-box ${taxError ? 'has-error' : ''}`.trim()}>
@@ -1852,7 +1974,10 @@ function CreateBill() {
                       key={val}
                       type="button"
                       className={`preset-pill ${taxPercent === val ? 'is-active' : ''}`}
-                      onClick={() => setTaxPercent(val)}
+                      onClick={() => {
+                        setTaxPercent(val)
+                        setDraftChargeWarning(null)
+                      }}
                     >
                       {val}%
                     </button>
@@ -1860,21 +1985,25 @@ function CreateBill() {
                 </div>
               </div>
               <input
+                ref={taxInputRef}
                 id="tax-percent"
                 type="number"
                 inputMode="decimal"
                 min={0}
                 max={100}
-                step="0.5"
+                step="any"
                 className="form-input tabular-nums"
                 value={taxPercent}
                 aria-invalid={Boolean(taxError)}
                 aria-describedby={taxError ? 'tax-percent-error' : undefined}
-                onChange={(e) => setTaxPercent(e.target.value)}
+                onChange={(e) => {
+                  setTaxPercent(e.target.value)
+                  if (draftChargeWarning) setDraftChargeWarning(null)
+                  if (calcNotice) setCalcNotice(null)
+                }}
                 onBlur={() => {
                   if (taxPercent.trim() === '') setTaxPercent('0')
                 }}
-                onWheel={(e) => e.currentTarget.blur()}
               />
               {taxError ? (
                 <p id="tax-percent-error" className="form-error" role="alert">
@@ -1882,7 +2011,10 @@ function CreateBill() {
                 </p>
               ) : (
                 <span className="charge-helper tabular-nums">
-                  Tambahan Pajak: +{formatRupiah(livePreviewCalc.taxAmount)}
+                  Tambahan Pajak:{' '}
+                  {livePreviewCalc
+                    ? `+${formatRupiah(livePreviewCalc.taxAmount)}`
+                    : 'Menunggu perbaikan input biaya'}
                 </span>
               )}
             </div>
@@ -1901,7 +2033,10 @@ function CreateBill() {
                       key={val}
                       type="button"
                       className={`preset-pill ${servicePercent === val ? 'is-active' : ''}`}
-                      onClick={() => setServicePercent(val)}
+                      onClick={() => {
+                        setServicePercent(val)
+                        setDraftChargeWarning(null)
+                      }}
                     >
                       {val}%
                     </button>
@@ -1909,23 +2044,27 @@ function CreateBill() {
                 </div>
               </div>
               <input
+                ref={serviceInputRef}
                 id="service-percent"
                 type="number"
                 inputMode="decimal"
                 min={0}
                 max={100}
-                step="0.5"
+                step="any"
                 className="form-input tabular-nums"
                 value={servicePercent}
                 aria-invalid={Boolean(serviceError)}
                 aria-describedby={
                   serviceError ? 'service-percent-error' : undefined
                 }
-                onChange={(e) => setServicePercent(e.target.value)}
+                onChange={(e) => {
+                  setServicePercent(e.target.value)
+                  if (draftChargeWarning) setDraftChargeWarning(null)
+                  if (calcNotice) setCalcNotice(null)
+                }}
                 onBlur={() => {
                   if (servicePercent.trim() === '') setServicePercent('0')
                 }}
-                onWheel={(e) => e.currentTarget.blur()}
               />
               {serviceError ? (
                 <p
@@ -1937,8 +2076,10 @@ function CreateBill() {
                 </p>
               ) : (
                 <span className="charge-helper tabular-nums">
-                  Tambahan Layanan: +
-                  {formatRupiah(livePreviewCalc.serviceAmount)}
+                  Tambahan Layanan:{' '}
+                  {livePreviewCalc
+                    ? `+${formatRupiah(livePreviewCalc.serviceAmount)}`
+                    : 'Menunggu perbaikan input biaya'}
                 </span>
               )}
             </div>
@@ -1958,6 +2099,7 @@ function CreateBill() {
                     onClick={() => {
                       setDiscountType('nominal')
                       setDiscountValue('0')
+                      setDraftChargeWarning(null)
                     }}
                   >
                     Rp
@@ -1968,6 +2110,7 @@ function CreateBill() {
                     onClick={() => {
                       setDiscountType('percent')
                       setDiscountValue('0')
+                      setDraftChargeWarning(null)
                     }}
                   >
                     %
@@ -1975,12 +2118,13 @@ function CreateBill() {
                 </div>
               </div>
               <input
+                ref={discountInputRef}
                 id="discount-value"
                 type="number"
                 inputMode="decimal"
                 min={0}
                 max={discountType === 'percent' ? 100 : undefined}
-                step={discountType === 'nominal' ? 1000 : 0.5}
+                step="any"
                 placeholder={
                   discountType === 'nominal' ? 'Contoh: 15000' : 'Contoh: 20'
                 }
@@ -1990,11 +2134,14 @@ function CreateBill() {
                 aria-describedby={
                   discountError ? 'discount-value-error' : undefined
                 }
-                onChange={(e) => setDiscountValue(e.target.value)}
+                onChange={(e) => {
+                  setDiscountValue(e.target.value)
+                  if (draftChargeWarning) setDraftChargeWarning(null)
+                  if (calcNotice) setCalcNotice(null)
+                }}
                 onBlur={() => {
                   if (discountValue.trim() === '') setDiscountValue('0')
                 }}
-                onWheel={(e) => e.currentTarget.blur()}
               />
               {discountError ? (
                 <p
@@ -2006,45 +2153,56 @@ function CreateBill() {
                 </p>
               ) : (
                 <span className="charge-helper tabular-nums">
-                  Potongan Diskon: -
-                  {formatRupiah(livePreviewCalc.discountAmount)}
+                  Potongan Diskon:{' '}
+                  {livePreviewCalc
+                    ? `-${formatRupiah(livePreviewCalc.discountAmount)}`
+                    : 'Menunggu perbaikan input biaya'}
                 </span>
               )}
             </div>
           </div>
         )}
 
-        {menuItems.length > 0 && unassignedMenus.length === 0 && (
-          <div className="live-grand-total-strip">
-            <div className="live-strip-breakdown tabular-nums">
+        {menuItems.length > 0 &&
+          unassignedMenus.length === 0 &&
+          (livePreviewCalc ? (
+            <div className="live-grand-total-strip">
+              <div className="live-strip-breakdown tabular-nums">
+                <span>
+                  Subtotal {formatRupiah(livePreviewCalc.subtotalAmount)}
+                </span>
+                {livePreviewCalc.serviceAmount > 0 && (
+                  <span>
+                    + Layanan {formatRupiah(livePreviewCalc.serviceAmount)}
+                  </span>
+                )}
+                {livePreviewCalc.taxAmount > 0 && (
+                  <span>+ Pajak {formatRupiah(livePreviewCalc.taxAmount)}</span>
+                )}
+                {livePreviewCalc.discountAmount > 0 && (
+                  <span>
+                    - Diskon {formatRupiah(livePreviewCalc.discountAmount)}
+                  </span>
+                )}
+              </div>
+              <div className="live-strip-total tabular-nums">
+                <span>Total Akhir Struk:</span>
+                <strong>
+                  <AnimatedRupiah
+                    value={livePreviewCalc.totalAmount}
+                    durationMs={220}
+                  />
+                </strong>
+              </div>
+            </div>
+          ) : (
+            <div className="menu-unassigned-alert" role="alert">
               <span>
-                Subtotal {formatRupiah(livePreviewCalc.subtotalAmount)}
+                Pratinjau total akhir ditahan: perbaiki input pajak, layanan,
+                atau diskon yang tidak valid di atas ({firstChargeError}).
               </span>
-              {livePreviewCalc.serviceAmount > 0 && (
-                <span>
-                  + Layanan {formatRupiah(livePreviewCalc.serviceAmount)}
-                </span>
-              )}
-              {livePreviewCalc.taxAmount > 0 && (
-                <span>+ Pajak {formatRupiah(livePreviewCalc.taxAmount)}</span>
-              )}
-              {livePreviewCalc.discountAmount > 0 && (
-                <span>
-                  - Diskon {formatRupiah(livePreviewCalc.discountAmount)}
-                </span>
-              )}
             </div>
-            <div className="live-strip-total tabular-nums">
-              <span>Total Akhir Struk:</span>
-              <strong>
-                <AnimatedRupiah
-                  value={livePreviewCalc.totalAmount}
-                  durationMs={220}
-                />
-              </strong>
-            </div>
-          </div>
-        )}
+          ))}
       </Card>
 
       {/* Alert Notice jika terjadi kendala saat klik tombol */}
@@ -2086,7 +2244,9 @@ function CreateBill() {
                 <span className="readiness-title">
                   {isReadyToCalculate
                     ? 'Seluruh data lengkap. Ringkasan pembayaran di bawah diperbarui otomatis.'
-                    : 'Lengkapi langkah berikut untuk menyelesaikan tagihan:'}
+                    : hasChargeErrors && metCount === 3
+                      ? 'Perbaiki input pajak, layanan, atau diskon pada Langkah 4:'
+                      : 'Lengkapi langkah berikut untuk menyelesaikan tagihan:'}
                 </span>
               </div>
               <span className="readiness-counter-pill tabular-nums">
@@ -2128,6 +2288,11 @@ function CreateBill() {
                 </span>
               </li>
             </ul>
+            {hasChargeErrors && (
+              <p className="form-error" role="alert">
+                {firstChargeError}
+              </p>
+            )}
           </div>
 
           <div className="form-actions-b">
@@ -2175,6 +2340,7 @@ function CreateBill() {
             type="button"
             onClick={handleCalculate}
             id="btn-calculate"
+            disabled={hasChargeErrors}
           >
             Hitung Tagihan
           </Button>
@@ -2452,6 +2618,13 @@ function CreateBill() {
             minimal 1 pemesan baru pada <strong>Langkah 3</strong> atau hapus
             menu tersebut agar total tagihan dapat dihitung tanpa membebankan
             biaya secara diam-diam ke anggota lain.
+          </div>
+        ) : members.length > 0 && menuItems.length > 0 && hasChargeErrors ? (
+          <div className="live-result-warning-guide" role="alert">
+            <strong>Perhitungan Tagihan Ditahan:</strong> Input pajak, layanan,
+            atau diskon pada <strong>Langkah 4</strong> tidak valid (
+            {firstChargeError}). Perbaiki nilai tersebut agar total tagihan
+            dapat dihitung secara akurat.
           </div>
         ) : (
           <div className="live-result-empty-guide" role="status">
